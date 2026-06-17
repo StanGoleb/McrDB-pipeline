@@ -9,7 +9,7 @@
 # Minimal launcher: define input and output paths here, then call the .py script with those args.
 # Adjust IPG_IN and OUTDIR as needed.
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate mgr
 
 IPG_IN="data/ipg/meta/ipg_dedup_v5_w_meta.csv"

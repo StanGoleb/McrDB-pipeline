@@ -9,14 +9,14 @@ from pathlib import Path
 # ==============================
 # KONFIGURACJA
 # ==============================
-ROOT = Path("/nfs/users/sgol/mgr")
+ROOT = Path(os.environ["MGR_ROOT"])
 INPUT_FILE = ROOT / "data/mmseqs/raw/mmsseqBestResults-23_06.m8"
 OUTPUT_FASTA = ROOT / "data/mmseqs/processed/mmseqs_targets.faa"
 LOGFILE = ROOT / "logs/fetch_proteins_from_mmseqs.log"
 BATCH_SIZE = 100
 DELAY = 0.2
-API_KEY="bd201c31bce68ed6c19e8cbdc90749351008"
-EMAIL="sp.golebiews@student.uw.edu.pl"
+API_KEY = os.environ.get("NCBI_API_KEY", "")
+EMAIL = os.environ.get("EDIRECT_EMAIL", "")
 LOGFILE.parent.mkdir(exist_ok=True, parents=True)
 
 # ==============================

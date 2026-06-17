@@ -3,16 +3,16 @@
 #SBATCH -n 6
 #SBATCH --mem=32G
 #SBATCH -w hpc1
-#SBATCH -o /nfs/users/sgol/mgr/logs/amrf_chunk_%j.out
-#SBATCH -e /nfs/users/sgol/mgr/logs/amrf_chunk_%j.err
+#SBATCH -o logs/amrf_chunk_%j.out
+#SBATCH -e logs/amrf_chunk_%j.err
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate amr_env
 CHUNK_ID=$1
 
-INFA=/nfs/users/sgol/mgr/data/assemblies_3101/split_amrfinder/nuccore_proteins.part_${CHUNK_ID}.faa
-OUTFILE=/nfs/users/sgol/mgr/data/results/amrfinder/chunk_${CHUNK_ID}_amrf.tsv
-DB=/nfs/storage/dbs/amrfinder/2025-07-16.1
-BIN=/nfs/users/sgol/mgr/tools/ncbi-blast-2.13.0+/bin
+INFA=$MGR_ROOT/data/assemblies_3101/split_amrfinder/nuccore_proteins.part_${CHUNK_ID}.faa
+OUTFILE=$MGR_ROOT/data/results/amrfinder/chunk_${CHUNK_ID}_amrf.tsv
+DB=$AMRFINDER_DB
+BIN=$MGR_ROOT/tools/ncbi-blast-2.13.0+/bin
 amrfinder -p "$INFA" --database "$DB" --threads 6 --output "$OUTFILE" --blast_bin "$BIN"
 

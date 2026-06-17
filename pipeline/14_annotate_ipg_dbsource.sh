@@ -6,7 +6,7 @@
 #SBATCH -e logs/annotate_ipg_dbsource_%j.err
 #SBATCH -w hpc1
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate mgr
 
 python3 jobs/annotate_ipg_dbsource.py

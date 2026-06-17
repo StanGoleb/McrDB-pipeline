@@ -2,16 +2,16 @@
 #SBATCH -J annotate_contigs_genomad
 #SBATCH -n 24
 #SBATCH --mem=120G
-#SBATCH -o /nfs/users/sgol/mgr/logs/annotate_contigs_genomad_%j.out
-#SBATCH -e /nfs/users/sgol/mgr/logs/annotate_contigs_genomad_%j.err
+#SBATCH -o logs/annotate_contigs_genomad_%j.out
+#SBATCH -e logs/annotate_contigs_genomad_%j.err
 #SBATCH -w hpc1
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate mgr
 
-OUTDIR=/nfs/users/sgol/mgr/data/results/genomad
-FASTA=/nfs/users/sgol/mgr/data/assemblies_3101/parsed/nuccore_contigs.fna
-DB=/nfs/users/sgol/genomad_db
+OUTDIR=$MGR_ROOT/data/results/genomad
+FASTA=$MGR_ROOT/data/assemblies_3101/parsed/nuccore_contigs.fna
+DB=$GENOMAD_DB
 
 mkdir -p "$OUTDIR"
 

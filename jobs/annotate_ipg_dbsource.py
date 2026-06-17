@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 """
 Annotate IPG dedup rows with db_source ∈ {REF, IPG_REF, MMSEQS}.
 
@@ -16,7 +17,7 @@ import sys
 from pathlib import Path
 import pandas as pd
 
-ROOT = Path("/nfs/users/sgol/mgr")
+ROOT = Path(os.environ["MGR_ROOT"])
 IPG_PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
 REF_116 = ROOT / "3101" / "final_pairs_116.tsv"
 OUT_DIR = ROOT / "data" / "ipg" / "meta"

@@ -5,13 +5,13 @@
 #SBATCH --mem=8G
 #SBATCH -p U22
 #SBATCH -w hpc3
-#SBATCH -o /nfs/users/sgol/mgr/logs/tncomp.log
-#SBATCH -e /nfs/users/sgol/mgr/logs/tncomp.log
+#SBATCH -o logs/tncomp.log
+#SBATCH -e logs/tncomp.log
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate tncomp
 
-ROOT=/nfs/users/sgol/mgr
+ROOT=$MGR_ROOT
 SPLIT_DIR=$ROOT/data/assemblies_3101/split_tncomp
 OUT_BASE=$ROOT/data/results/tncomp
 
@@ -24,7 +24,7 @@ echo "===== [$(date)] START task $SLURM_ARRAY_TASK_ID on $(hostname) ====="
 echo "Input:  $INPUT"
 echo "Output: $OUTDIR"
 
-python /nfs/users/sgol/miniconda3/envs/tncomp/bin/TnComp_finder/TnComp_finder.py \
+python $TNCOMP_FINDER \
   -f "$INPUT" \
   -o "$OUTDIR" \
   -p 2 \

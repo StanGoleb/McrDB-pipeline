@@ -6,7 +6,7 @@
 #SBATCH -e logs/extract_dedup_seqs_%j.err
 #SBATCH -w hpc2
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate mgr
 
 python3 jobs/extract_dedup_seqs.py

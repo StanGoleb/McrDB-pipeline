@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 """
 extract_mcr_flanks_wcandidates.py (upgraded)
 
@@ -20,7 +21,7 @@ import pandas as pd
 from Bio import SeqIO
 from collections import Counter
 
-ROOT = Path("/nfs/users/sgol/mgr")
+ROOT = Path(os.environ["MGR_ROOT"])
 
 # Inputs
 IPG_PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"

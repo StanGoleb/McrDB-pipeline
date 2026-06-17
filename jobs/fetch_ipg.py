@@ -12,7 +12,7 @@ import requests
 # ==============================
 # KONFIGURACJA
 # ==============================
-ROOT = Path("/nfs/users/sgol/mgr")
+ROOT = Path(os.environ["MGR_ROOT"])
 INPUT_FASTA = ROOT / "data/mmseqs/processed/mmseqs_targets.faa"
 OUT_DIR = ROOT / "data/ipg/raw"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -21,8 +21,8 @@ OUT_PREFIX = OUT_DIR / "ipg_full"
 LOGFILE = ROOT / "logs/fetch_ipg.log"
 LOGFILE.parent.mkdir(exist_ok=True, parents=True)
 
-API_KEY="bd201c31bce68ed6c19e8cbdc90749351008"
-EMAIL="sp.golebiews@student.uw.edu.pl"
+API_KEY = os.environ.get("NCBI_API_KEY", "")
+EMAIL = os.environ.get("EDIRECT_EMAIL", "")
 BATCH = 50
 MAX_WORKERS = 5
 RATE_LIMIT_PER_SEC = 5

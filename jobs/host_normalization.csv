@@ -1,0 +1,408 @@
+host_raw,host_group,host_scientific,host_common
+Homo sapiens,Human,Homo sapiens,human
+pig,Mammal,Sus scrofa,pig
+chicken,Bird,Gallus gallus,chicken
+Gallus gallus,Bird,Gallus gallus,chicken
+Oncorhynchus mykiss,Fish,Oncorhynchus mykiss,rainbow trout
+fish,Fish,,fish
+Sus scrofa domesticus,Mammal,Sus scrofa,pig
+swine,Mammal,Sus scrofa,pig
+duck,Bird,Anas platyrhynchos,duck
+Bos taurus,Mammal,Bos taurus,cattle
+Sus scrofa,Mammal,Sus scrofa,pig
+poultry,Bird,,poultry
+Seagull,Bird,,gull
+goat,Mammal,Capra hircus,goat
+Meleagris gallopavo,Bird,Meleagris gallopavo,turkey
+Gallus gallus domesticus,Bird,Gallus gallus,chicken
+Canis lupus familiaris,Mammal,Canis lupus familiaris,dog
+Broiler,Bird,Gallus gallus,chicken
+dog,Mammal,Canis lupus familiaris,dog
+broiler chicken,Bird,Gallus gallus,chicken
+Salmo salar,Fish,Salmo salar,Atlantic salmon
+Swine,Mammal,Sus scrofa,pig
+imported food,Environment,,food
+Chrysomya sp. (blowfly),Invertebrate,Chrysomya sp.,blowfly
+patient,Human,Homo sapiens,human
+pigeon,Bird,Columba livia,pigeon
+Chicken,Bird,Gallus gallus,chicken
+rabbit,Mammal,Oryctolagus cuniculus,rabbit
+Salvelinus fontinalis,Fish,Salvelinus fontinalis,brook trout
+wastewater,Environment,,wastewater
+migratory bird,Bird,,wild bird
+Poultry,Bird,,poultry
+Oncorhynchus tshawytscha,Fish,Oncorhynchus tshawytscha,Chinook salmon
+Oreochromis niloticus,Fish,Oreochromis niloticus,Nile tilapia
+Waterfowl,Bird,,waterfowl
+Anas platyrhynchos,Bird,Anas platyrhynchos,mallard duck
+Equus caballus,Mammal,Equus caballus,horse
+Pig,Mammal,Sus scrofa,pig
+Meleagris gallopavo Linnaeus f. domestica,Bird,Meleagris gallopavo,turkey
+Atlantic Mackerel,Fish,Scomber scombrus,Atlantic mackerel
+shrimp,Invertebrate,,shrimp
+Fly,Invertebrate,,fly
+catfish,Fish,,catfish
+Pangasianodon hypophthalmus,Fish,Pangasianodon hypophthalmus,striped catfish
+Hirudo verbana,Invertebrate,Hirudo verbana,leech
+Mink,Mammal,Neogale vison,mink
+Amorphophallus konjac,Plant,Amorphophallus konjac,konjac
+Equus ferus caballus,Mammal,Equus caballus,horse
+Oncorhynchus kisutch,Fish,Oncorhynchus kisutch,coho salmon
+fly,Invertebrate,,fly
+Avian,Bird,,bird
+Chroicocephalus novaehollandiae,Bird,Chroicocephalus novaehollandiae,silver gull
+no collected,Other,,unknown
+Meleagris gallopavo (turkey),Bird,Meleagris gallopavo,turkey
+Crested ibis,Bird,Nipponia nippon,crested ibis
+Animal,Other,,animal
+Crow,Bird,Corvus sp.,crow
+cat,Mammal,Felis catus,cat
+avian,Bird,,bird
+horse,Mammal,Equus caballus,horse
+Cyprinus carpio,Fish,Cyprinus carpio,common carp
+Ictalurus punctatus,Fish,Ictalurus punctatus,channel catfish
+Musca domestica,Invertebrate,Musca domestica,house fly
+Salmo trutta,Fish,Salmo trutta,brown trout
+animal,Other,,animal
+bovine,Mammal,Bos taurus,cattle
+Felis catus,Mammal,Felis catus,cat
+cattle,Mammal,Bos taurus,cattle
+Environmental,Environment,,environmental
+Phractocephalus hemioliopterus,Fish,Phractocephalus hemioliopterus,redtail catfish
+Broiler chicken,Bird,Gallus gallus,chicken
+Anoplopoma fimbria,Fish,Anoplopoma fimbria,sablefish
+Drosophila melanogaster,Invertebrate,Drosophila melanogaster,fruit fly
+Environment,Environment,,environmental
+Milvus lineatus lineatus,Bird,Milvus lineatus,black-eared kite
+Xiphophorus hellerii,Fish,Xiphophorus hellerii,green swordtail
+fattening pig,Mammal,Sus scrofa,pig
+grass carp,Fish,Ctenopharyngodon idella,grass carp
+sediment,Environment,,sediment
+Dicentrarchus labrax,Fish,Dicentrarchus labrax,European seabass
+cow,Mammal,Bos taurus,cattle
+Carassius auratus,Fish,Carassius auratus,goldfish
+Dog,Mammal,Canis lupus familiaris,dog
+Meleagris gallopavo domesticus,Bird,Meleagris gallopavo,turkey
+Mus musculus,Mammal,Mus musculus,house mouse
+Sheep,Mammal,Ovis aries,sheep
+Zacco platypus,Fish,Zacco platypus,pale chub
+equine,Mammal,Equus caballus,horse
+Danio rerio,Fish,Danio rerio,zebrafish
+porcine,Mammal,Sus scrofa,pig
+Agrostis stolonifera,Plant,Agrostis stolonifera,creeping bentgrass
+Desmodus rotundus,Mammal,Desmodus rotundus,vampire bat
+Domestic Cattle,Mammal,Bos taurus,cattle
+Duck,Bird,Anas platyrhynchos,duck
+Egrets,Bird,,egret
+Fish,Fish,,fish
+Kite,Bird,Milvus sp.,kite
+Lepomis macrochirus,Fish,Lepomis macrochirus,bluegill
+environmental,Environment,,environmental
+poultry flies,Invertebrate,,fly
+sheep,Mammal,Ovis aries,sheep
+turkey,Bird,Meleagris gallopavo,turkey
+Anabas testudineus,Fish,Anabas testudineus,climbing perch
+Homo sapiens male,Human,Homo sapiens,human
+Labeo rohita,Fish,Labeo rohita,rohu
+Magallana gigas,Invertebrate,Magallana gigas,Pacific oyster
+Food,Environment,,food
+Gnathopogon elongatus,Fish,Gnathopogon elongatus,field gudgeon
+Homo sapiens sapiens,Human,Homo sapiens,human
+Meat,Environment,,meat
+Penaeus vannamei,Invertebrate,Penaeus vannamei,whiteleg shrimp
+Rodent,Mammal,,rodent
+Sus scrofa domestica,Mammal,Sus scrofa,pig
+cows,Mammal,Bos taurus,cattle
+homo sapiens sapiens,Human,Homo sapiens,human
+nursery pig,Mammal,Sus scrofa,pig
+tobacco,Plant,Nicotiana tabacum,tobacco
+wild animal,Other,,wild animal
+Apostichopus japonicus,Invertebrate,Apostichopus japonicus,sea cucumber
+Dendrocephalus brasiliensis,Invertebrate,Dendrocephalus brasiliensis,fairy shrimp
+Discus,Fish,Symphysodon sp.,discus
+Hirudo medicinalis,Invertebrate,Hirudo medicinalis,leech
+Hirudo orientalis,Invertebrate,Hirudo orientalis,leech
+Homosapiens,Human,Homo sapiens,human
+Oreochromis,Fish,Oreochromis sp.,tilapia
+Oreochromis sp.,Fish,Oreochromis sp.,tilapia
+Pangasius pangasius,Fish,Pangasius pangasius,pangas catfish
+cell,Other,,unknown
+environment,Environment,,environmental
+Alpaca,Mammal,Vicugna pacos,alpaca
+Atlantic salmon,Fish,Salmo salar,Atlantic salmon
+Bovinae,Mammal,,cattle
+Channa,Fish,Channa sp.,snakehead
+Chindongo socolofi,Fish,Chindongo socolofi,powder-blue cichlid
+Clarias fuscus,Fish,Clarias fuscus,whitespotted clarias
+Felis catus domesticus,Mammal,Felis catus,cat
+Hare,Mammal,Lepus sp.,hare
+Heteropneustes fossilis,Fish,Heteropneustes fossilis,stinging catfish
+Homo sapiens child,Human,Homo sapiens,human
+Ictalurus furcatus,Fish,Ictalurus furcatus,blue catfish
+Lates calcarifer,Fish,Lates calcarifer,barramundi
+Milvus milvus,Bird,Milvus milvus,red kite
+Ovis aries,Mammal,Ovis aries,sheep
+Papio cynocephalus,Mammal,Papio cynocephalus,yellow baboon
+Pork,Mammal,Sus scrofa,pig
+Salvelinus,Fish,Salvelinus sp.,char
+Sick pig,Mammal,Sus scrofa,pig
+Silurus asotus,Fish,Silurus asotus,Amur catfish
+Spheniscus magellanicus,Bird,Spheniscus magellanicus,Magellanic penguin
+Trout,Fish,,trout
+Wastewater,Environment,,wastewater
+arctic char,Fish,Salvelinus alpinus,Arctic char
+dairy cow,Mammal,Bos taurus,cattle
+healthy cat,Mammal,Felis catus,cat
+homo,Human,Homo sapiens,human
+human patient,Human,Homo sapiens,human
+manure,Environment,,manure
+pet dog,Mammal,Canis lupus familiaris,dog
+pork,Mammal,Sus scrofa,pig
+spacemaster variety cucumber,Plant,Cucumis sativus,cucumber
+wild brown trout,Fish,Salmo trutta,brown trout
+Bigeye tuna,Fish,Thunnus obesus,bigeye tuna
+Bubo bubo,Bird,Bubo bubo,Eurasian eagle-owl
+Chroicocephalus ridibundus,Bird,Chroicocephalus ridibundus,black-headed gull
+Companion animal,Other,,companion animal
+Coregonus peled,Fish,Coregonus peled,peled
+Corvus,Bird,Corvus sp.,crow
+Diodon nicthemerus,Fish,Diodon nicthemerus,porcupinefish
+Fundulus heteroclitus,Fish,Fundulus heteroclitus,mummichog
+Gambusia holbrooki,Fish,Gambusia holbrooki,eastern mosquitofish
+Hono sapiens,Human,Homo sapiens,human
+Hypophthalmichthys molitrix,Fish,Hypophthalmichthys molitrix,silver carp
+Livestock,Other,,livestock
+Lophiosilurus alexandri,Fish,Lophiosilurus alexandri,pacama catfish
+Loripes orbiculatus,Invertebrate,Loripes orbiculatus,clam
+Mastacembelus,Fish,Mastacembelus sp.,spiny eel
+Meleagris sp.,Bird,Meleagris sp.,turkey
+Micropterus salmoides,Fish,Micropterus salmoides,largemouth bass
+Pica pica,Bird,Pica pica,Eurasian magpie
+Ptyonoprogne rupestris,Bird,Ptyonoprogne rupestris,Eurasian crag martin
+Solanum tuberosum,Plant,Solanum tuberosum,potato
+Upeneus japonicus,Fish,Upeneus japonicus,Japanese goatfish
+Xiphophorus helleri,Fish,Xiphophorus hellerii,green swordtail
+alligator,Reptile,Alligator sp.,alligator
+broiler,Bird,Gallus gallus,chicken
+bullfrog,Amphibian,Lithobates catesbeianus,American bullfrog
+canine,Mammal,Canis lupus familiaris,dog
+flamingo,Bird,Phoenicopterus sp.,flamingo
+lab-strain,Other,,lab strain
+sugarcane,Plant,Saccharum officinarum,sugarcane
+Acipenser baerii,Fish,Acipenser baerii,Siberian sturgeon
+Anas zonorhyncha,Bird,Anas zonorhyncha,spot-billed duck
+Anatidae,Bird,,waterfowl
+Ancherythroculter nigrocauda,Fish,Ancherythroculter nigrocauda,freshwater fish
+Anguilla rostrata,Fish,Anguilla rostrata,American eel
+Aquatic animal,Other,,aquatic animal
+Aquila heliaca,Bird,Aquila heliaca,eastern imperial eagle
+Astronotus ocellatus,Fish,Astronotus ocellatus,oscar
+Bacteria,Other,,bacteria
+Barbodes semifasciolatus,Fish,Barbodes semifasciolatus,Chinese barb
+Bird of prey,Bird,,bird of prey
+Caenorhabditis elegans,Invertebrate,Caenorhabditis elegans,nematode
+Canthigaster valentini,Fish,Canthigaster valentini,Valentin's sharpnose puffer
+Carassius carassius,Fish,Carassius carassius,crucian carp
+Cat,Mammal,Felis catus,cat
+Cerambycidae sp.,Invertebrate,Cerambycidae sp.,longhorn beetle
+Chicken feces,Bird,Gallus gallus,chicken
+Chicken manure compost,Environment,,manure
+Chroicocephalus,Bird,Chroicocephalus sp.,gull
+Cockroach,Invertebrate,,cockroach
+Cod,Fish,Gadus sp.,cod
+Colossoma macropomum,Fish,Colossoma macropomum,tambaqui
+Cyprinus rubrofuscus,Fish,Cyprinus rubrofuscus,carp
+Delphinidae,Mammal,,dolphin
+Enviroment,Environment,,environmental
+Fresh water fish,Fish,,fish
+Gallus gallus domesticus ISA15,Bird,Gallus gallus,chicken
+Giant Panda,Mammal,Ailuropoda melanoleuca,giant panda
+Grass Carp,Fish,Ctenopharyngodon idella,grass carp
+Healthy fattening pig,Mammal,Sus scrofa,pig
+Helicoverpa armigera,Invertebrate,Helicoverpa armigera,cotton bollworm
+Heterelmis comalensis,Invertebrate,Heterelmis comalensis,riffle beetle
+Homos sapiens,Human,Homo sapiens,human
+Homosapines,Human,Homo sapiens,human
+Hypostomus plecostomus,Fish,Hypostomus plecostomus,suckermouth catfish
+Labiotermes labralis,Invertebrate,Labiotermes labralis,termite
+Layer chicken,Bird,Gallus gallus,chicken
+Leuciscus idus,Fish,Leuciscus idus,ide
+Lithognathus mormyrus,Fish,Lithognathus mormyrus,sand steenbras
+Mantella crocea,Amphibian,Mantella crocea,yellow mantella
+Maylandia estherae,Fish,Maylandia estherae,red zebra cichlid
+Megalobrama amblycephala,Fish,Megalobrama amblycephala,Wuchang bream
+Megascops asio,Bird,Megascops asio,eastern screech owl
+Meleagris ocellata,Bird,Meleagris ocellata,ocellated turkey
+Mixed,Other,,mixed
+Monopterus albus,Fish,Monopterus albus,Asian swamp eel
+Myoxocephalus thompsonii (deepwater sculpin),Fish,Myoxocephalus thompsonii,deepwater sculpin
+Nematostella vectensis,Invertebrate,Nematostella vectensis,starlet sea anemone
+Oreochromis niloticus (tilapia),Fish,Oreochromis niloticus,Nile tilapia
+Oryza sativa,Plant,Oryza sativa,rice
+Pangasius bocourti,Fish,Pangasius bocourti,basa
+Paracheirodon innesi,Fish,Paracheirodon innesi,neon tetra
+Pelargonium x hortorum,Plant,Pelargonium x hortorum,geranium
+Persea americana,Plant,Persea americana,avocado
+Phocoena phocoena,Mammal,Phocoena phocoena,harbour porpoise
+Piaractus brachypomus,Fish,Piaractus brachypomus,pirapitinga
+Pisum sativum L.,Plant,Pisum sativum,pea
+Plant,Plant,,plant
+Poecilia latipinna,Fish,Poecilia latipinna,sailfin molly
+Porcine,Mammal,Sus scrofa,pig
+Puffer fish,Fish,,pufferfish
+Rabbit,Mammal,Oryctolagus cuniculus,rabbit
+Rainbow trout,Fish,Oncorhynchus mykiss,rainbow trout
+Rattus norvegicus,Mammal,Rattus norvegicus,brown rat
+Retail Chicken,Bird,Gallus gallus,chicken
+Rhesus monkey,Mammal,Macaca mulatta,rhesus macaque
+Salvelinus alpinus,Fish,Salvelinus alpinus,Arctic char
+Sardinella longiceps,Fish,Sardinella longiceps,Indian oil sardine
+Scophthalmus maximus,Fish,Scophthalmus maximus,turbot
+Serrasalmidae,Fish,,pacu
+Shrimp without shell and head,Invertebrate,,shrimp
+Sinibrama melrosei,Fish,Sinibrama melrosei,freshwater fish
+Sinonovacula constricta,Invertebrate,Sinonovacula constricta,razor clam
+Sus scrofa domesticus: environment,Mammal,Sus scrofa,pig
+Syngonium podophyllum,Plant,Syngonium podophyllum,arrowhead plant
+Tanichthys albonubes,Fish,Tanichthys albonubes,white cloud minnow
+Tilapia,Fish,Oreochromis sp.,tilapia
+Toxotes,Fish,Toxotes sp.,archerfish
+Vulpes zerda,Mammal,Vulpes zerda,fennec fox
+Water,Environment,,water
+Water (environment),Environment,,water
+Zantedeschia albomaculata,Plant,Zantedeschia albomaculata,calla lily
+Zantedeschia sp. (colored calla lily),Plant,Zantedeschia sp.,calla lily
+Zea mays,Plant,Zea mays,maize
+Zingiber mioga,Plant,Zingiber mioga,myoga ginger
+calf,Mammal,Bos taurus,cattle
+carp,Fish,,carp
+channel catfish from pond,Fish,Ictalurus punctatus,channel catfish
+cockroach,Invertebrate,,cockroach
+crucian carp,Fish,Carassius carassius,crucian carp
+healthy dog,Mammal,Canis lupus familiaris,dog
+intestinal,Other,,unknown
+meat duck,Bird,Anas platyrhynchos,duck
+mice,Mammal,Mus musculus,house mouse
+mink,Mammal,Neogale vison,mink
+musk deer,Mammal,Moschus sp.,musk deer
+night heron,Bird,Nycticorax sp.,night heron
+perch,Fish,Perca sp.,perch
+piglet,Mammal,Sus scrofa,pig
+puffer fish,Fish,,pufferfish
+pufferfish,Fish,,pufferfish
+reptile,Reptile,,reptile
+rice,Plant,Oryza sativa,rice
+sick pig,Mammal,Sus scrofa,pig
+spotted tilapia (Channel Catfish),Fish,,fish
+strawberry,Plant,Fragaria x ananassa,strawberry
+sus,Mammal,Sus scrofa,pig
+unidentified,Other,,unknown
+water,Environment,,water
+Acipenser ruthenus x Huso huso,Fish,,sturgeon hybrid
+Aextoxicon punctatum,Plant,Aextoxicon punctatum,olivillo
+Albino Bristlenose Pleco,Fish,Ancistrus sp.,bristlenose pleco
+Alnus incana subsp. rugosa,Plant,Alnus incana,speckled alder
+Anas platyrhynchos f. domestica,Bird,Anas platyrhynchos,duck
+Andrias davidianus (Chinese giant salamander),Amphibian,Andrias davidianus,Chinese giant salamander
+Anguilla anguilla,Fish,Anguilla anguilla,European eel
+Arion vulgaris,Invertebrate,Arion vulgaris,slug
+Asian seabass,Fish,Lates calcarifer,barramundi
+Bighead carp,Fish,Hypophthalmichthys nobilis,bighead carp
+Boehmeria nivea,Plant,Boehmeria nivea,ramie
+Boraras naevus,Fish,Boraras naevus,dwarf rasbora
+Brassica napus,Plant,Brassica napus,rapeseed
+Brassica rapa,Plant,Brassica rapa,field mustard
+Bujurquina vittata,Fish,Bujurquina vittata,cichlid
+Callyspongia diffusa,Invertebrate,Callyspongia diffusa,sponge
+Canis lupus,Mammal,Canis lupus,wolf
+Cereus hexagonus,Plant,Cereus hexagonus,cactus
+Channa argus,Fish,Channa argus,northern snakehead
+Channa argus (Northern snakehead),Fish,Channa argus,northern snakehead
+Channa striata,Fish,Channa striata,striped snakehead
+Channel Catfish,Fish,Ictalurus punctatus,channel catfish
+Chroicocephalusnovaehollandiae,Bird,Chroicocephalus novaehollandiae,silver gull
+Cicer arietinum,Plant,Cicer arietinum,chickpea
+Cinnamomum camphora,Plant,Cinnamomum camphora,camphor tree
+Clemmys guttata,Reptile,Clemmys guttata,spotted turtle
+Coregonus clupeaformis (lake whitefish),Fish,Coregonus clupeaformis,lake whitefish
+Coreius guichenoti,Fish,Coreius guichenoti,bronze gudgeon
+Crassostrea gigas (oyster),Invertebrate,Magallana gigas,Pacific oyster
+Crucian,Fish,Carassius carassius,crucian carp
+Crucian Carp,Fish,Carassius carassius,crucian carp
+Cucurbita pepo,Plant,Cucurbita pepo,squash
+Culter alburnus,Fish,Culter alburnus,topmouth culter
+Culter oxycephaloides,Fish,Culter oxycephaloides,culter
+Cuttlefish,Invertebrate,,cuttlefish
+Cygnus olor,Bird,Cygnus olor,mute swan
+Deinagkistrodon acutus,Reptile,Deinagkistrodon acutus,sharp-nosed viper
+Environmental surface,Environment,,environmental surface
+Epibolus pulchripes,Invertebrate,Epibolus pulchripes,millipede
+Epinephelus lanceolatus,Fish,Epinephelus lanceolatus,giant grouper
+Equine,Mammal,Equus caballus,horse
+Eretmochelys imbricata,Reptile,Eretmochelys imbricata,hawksbill turtle
+Favia sp.,Invertebrate,Favia sp.,coral
+Fungi,Other,,fungus
+Gibel carp (Carassius auratus gibelio),Fish,Carassius gibelio,gibel carp
+Glomeris connexa,Invertebrate,Glomeris connexa,pill millipede
+Green algae,Other,,green algae
+Haliotis diversicolor,Invertebrate,Haliotis diversicolor,abalone
+Helix pomatia,Invertebrate,Helix pomatia,Roman snail
+Hemibagrus macropterus,Fish,Hemibagrus macropterus,catfish
+Hemiculter bleekeri,Fish,Hemiculter bleekeri,sharpbelly
+Hirudo nipponia,Invertebrate,Hirudo nipponia,leech
+Hirundo rustica,Bird,Hirundo rustica,barn swallow
+Hom sapiens,Human,Homo sapiens,human
+Hypophthalmichthys nobilis,Fish,Hypophthalmichthys nobilis,bighead carp
+Jania sp. (Red alga),Other,Jania sp.,red alga
+Kandelia obovata,Plant,Kandelia obovata,mangrove
+Larimichthys crocea,Fish,Larimichthys crocea,large yellow croaker
+Larus argentatus,Bird,Larus argentatus,herring gull
+Mandarin Fish,Fish,Siniperca chuatsi,mandarin fish
+Milvus migrans,Bird,Milvus migrans,black kite
+Myocastor coypus,Mammal,Myocastor coypus,coypu
+Odontobutis obscura,Fish,Odontobutis obscura,dark sleeper
+Oryza officinalis,Plant,Oryza officinalis,wild rice
+Oryzias latipes,Fish,Oryzias latipes,Japanese medaka
+Penaeus (Litopenaeus) vannamei (whiteleg shrimp),Invertebrate,Penaeus vannamei,whiteleg shrimp
+Perca fluviatilis,Fish,Perca fluviatilis,European perch
+Phaseolus vulgaris,Plant,Phaseolus vulgaris,common bean
+Pontoporia blainvillei,Mammal,Pontoporia blainvillei,La Plata dolphin
+Populus x canadensis,Plant,Populus x canadensis,Canadian poplar
+Pristolepis fasciata,Fish,Pristolepis fasciata,Catopra
+Promirotermes sp.,Invertebrate,Promirotermes sp.,termite
+Psychropotes longicauda,Invertebrate,Psychropotes longicauda,sea cucumber
+Raphanus sativus var. Flamboyant 5,Plant,Raphanus sativus,radish
+Red alga,Other,,red alga
+Roystonea regia,Plant,Roystonea regia,royal palm
+Salvelinus namaycush (Lean Lake Trout),Fish,Salvelinus namaycush,lake trout
+Sander vitreus,Fish,Sander vitreus,walleye
+Siderastrea stellata,Invertebrate,Siderastrea stellata,coral
+Siniperca chuatsi,Fish,Siniperca chuatsi,mandarin fish
+Snail,Invertebrate,,snail
+Sparus aurata,Fish,Sparus aurata,gilthead seabream
+Tachysurus crassilabris,Fish,Tachysurus crassilabris,catfish
+Tachysurus fulvidraco,Fish,Tachysurus fulvidraco,yellow catfish
+Torreya grandis,Plant,Torreya grandis,torreya
+Trachurus japonicus,Fish,Trachurus japonicus,Japanese horse mackerel
+Trematomus hansoni,Fish,Trematomus hansoni,striped rockcod
+Triticum aestivum L.,Plant,Triticum aestivum,wheat
+Vitis vinifera,Plant,Vitis vinifera,grapevine
+Walking catfish,Fish,Clarias batrachus,walking catfish
+brown seaweed,Other,,brown seaweed
+cherry salmon,Fish,Oncorhynchus masou,cherry salmon
+chicken (Broiler),Bird,Gallus gallus,chicken
+colored calla lily,Plant,Zantedeschia sp.,calla lily
+crucian,Fish,Carassius carassius,crucian carp
+egret,Bird,,egret
+housefly,Invertebrate,Musca domestica,house fly
+leaf mustard,Plant,Brassica juncea,leaf mustard
+meat,Environment,,meat
+pine tree,Plant,Pinus sp.,pine
+plaice,Fish,Pleuronectes platessa,European plaice
+potato,Plant,Solanum tuberosum,potato
+rainbow trout,Fish,Oncorhynchus mykiss,rainbow trout
+snail,Invertebrate,,snail
+striped snakehead fish,Fish,Channa striata,striped snakehead
+sturgeon,Fish,Acipenser sp.,sturgeon
+sweet potato,Plant,Ipomoea batatas,sweet potato
+zebrafish,Fish,Danio rerio,zebrafish

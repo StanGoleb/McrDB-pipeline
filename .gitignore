@@ -1,0 +1,18 @@
+# secrets / local config
+.env
+# data (hundreds of GB - regenerate via the pipeline, see DATA.md)
+data/
+results/
+*.parquet
+*.sqlite
+*.sqlite-*
+*.faa
+*.fna
+*.gb
+*.gbff
+# logs & caches
+logs/
+*.log
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

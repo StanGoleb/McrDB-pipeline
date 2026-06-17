@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
+import os
 import pandas as pd, re
 from Bio import SeqIO
 from pathlib import Path
 from datetime import datetime
 
-ROOT = Path("/nfs/users/sgol/mgr")
+ROOT = Path(os.environ["MGR_ROOT"])
 NUCCORE_META = ROOT / "data/assemblies_3101/parsed/nuccore_meta.parquet"
 IPG_DEDUP = ROOT / "data/ipg/dedup/ipg_dedup_v5.parquet"
 GB_DIR = ROOT / "data/nuccore/gb_3101"

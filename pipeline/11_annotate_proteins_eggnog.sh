@@ -2,17 +2,17 @@
 #SBATCH -J annotate_proteins_eggnog
 #SBATCH -n 8
 #SBATCH --mem=64G
-#SBATCH -o /nfs/users/sgol/mgr/logs/annotate_proteins_eggnog_%j.out
-#SBATCH -e /nfs/users/sgol/mgr/logs/annotate_proteins_eggnog_%j.err
+#SBATCH -o logs/annotate_proteins_eggnog_%j.out
+#SBATCH -e logs/annotate_proteins_eggnog_%j.err
 #SBATCH -w hpc2
 
-source /nfs/users/sgol/miniconda3/etc/profile.d/conda.sh
+source config.sh && source "$CONDA_SH"
 conda activate eggnog
 
-INFILE=/nfs/users/sgol/mgr/data/assemblies_3101/parsed/nuccore_proteins.faa
-OUTDIR=/nfs/users/sgol/mgr/data/results/eggnog
-DBDIR=/nfs/storage/dbs/eggnogg_mapper_db
-TMPDIR=/nfs/users/sgol/mgr/tmp/eggnog
+INFILE=$MGR_ROOT/data/assemblies_3101/parsed/nuccore_proteins.faa
+OUTDIR=$MGR_ROOT/data/results/eggnog
+DBDIR=$EGGNOG_DB
+TMPDIR=$MGR_ROOT/tmp/eggnog
 
 mkdir -p "$OUTDIR" "$TMPDIR"
 
