@@ -49,6 +49,18 @@ konkretne figury z `docs/figures/` i liczby z `SUMMARY.md`.
 > To pokazuje, że dane były weryfikowane, a nie przyjęte na wiarę. Analogicznie ARG:
 > 91,5% wywołań już spełnia 95% identyczności i 95% pokrycia, więc korekty nie
 > wymagały.
+>
+> Dochodzi do tego **niezależna weryfikacja wywołań geNomad białkami replikacyjnymi**
+> (`fig20`), o którą prosiła sekcja „Future perspectives" licencjatu. Kontigi
+> zaklasyfikowane jako plazmid mają białko inicjujące replikację w **25,7%**
+> przypadków, wobec **6,2%** dla chromosomowych, czyli **4,1-krotne wzbogacenie** —
+> klasyfikacja niesie realny sygnał. Potwierdzenie obejmuje jednak tylko jedną czwartą
+> wywołań, bo mediana kontiga plazmidowego to 12 033 bp, czyli fragment, na którym gen
+> replikacyjny często po prostu nie leży. Ujawnia się też wąska, ale istotna klasa
+> błędów: **156 „plazmidów" przekracza 3 Mb**, czyli są chromosomami. To właśnie one
+> zafałszowały klaster *Pectobacterium* z 4.2b, a poprawką jest zwykły filtr długości.
+> W drugą stronę: 75 „chromosomów" poniżej 500 kb ma białko replikacyjne i mogą być
+> nierozpoznanymi plazmidami.
 
 ## 4. Results
 
@@ -189,17 +201,59 @@ IncI2 (3 187), IncX4 (2 856), IncHI2A (2 024) — czyli klasyka nośników mcr. 
 udało się dla 11 120 z 34 926 kontigów, co trzeba zaraportować jako podzbiór.
 `mob_predicted_mobility` jest puste w całości, więc mobilność szacujemy z adnotacji CDS:
 **8 731 kontigów mcr (28%)** ma marker koniugacji — conjugal transfer (7 408),
-relaxase/mobilization (6 791), **type IV secretion (2 688)**, pilus (2 334). To jest
-miejsce na dyskusję z pracą o roli T4SS w koniugacji IncI2.
+relaxase/mobilization (6 791), **type IV secretion (2 688)**, pilus (2 334).
+
+Rozkład tych markerów sam się waliduje: niesie je **32,1% kontigów plazmidowych wobec
+1,3% chromosomowych**, czyli 25-krotne wzbogacenie. A rozbicie na typy replikonów
+(`fig21`) daje bezpośredni punkt styku z pracą o roli T4SS w koniugacji IncI2:
+
+| replikon | % z maszynerią koniugacyjną | n |
+|---|---|---|
+| **IncI2** | **95%** | 3 187 |
+| IncP | 74% | 272 |
+| IncX4 | 68% | 2 856 |
+| rep_cluster_1088 | 41% | 525 |
+| IncHI2A | 26% | 1 898 |
+| IncHI1B | 4% | 158 |
+
+IncI2, dominujący epidemiczny nośnik mcr, jest praktycznie zawsze wyposażony
+w maszynerię przenoszenia, podczas gdy IncHI2A, mimo że liczny, w większości nie.
+To rozróżnia replikony **zdolne do samodzielnego transferu** od tych, które wymagają
+pomocy, i jest bezpośrednio użyteczne przy ocenie ryzyka wariantu.
 
 ### 4.6 Współwystępujące oporności — koselekcja
-`fig12` ARG · `fig13` metale
+`fig12` ARG · `fig13` metale · `fig19` odległość
 
 Najczęstsi sąsiedzi mcr to **sul1 (1 543) i qacEΔ1 (1 351)**, czyli konserwowany
 segment 3' integronu klasy 1, dalej blaTEM-1 (1 037), aminoglikozydowe, blaSHV-12.
 Po stronie metali dominuje **operon ter** (terC 5 019, terD, terA, terZ, terB),
 typowy dla IncHI2. Wniosek: mcr utrzymuje się na kasetach z innymi opornościami, więc
 presja selekcyjna nie musi pochodzić od kolistyny.
+
+**Samo współwystępowanie na kontigu jednak nic nie dowodzi**, i licencjat słusznie
+wskazał to jako brak: sąsiedztwo na kontigu o długości 4 Mb jest przypadkowe,
+sąsiedztwo w promieniu 10 kb oznacza współmobilizację. Dlatego liczymy **odległość**
+od każdego genu mcr do najbliższego ARG i najbliższego genu metalicznego (`fig19`):
+
+| | mediana | w 10 kb |
+|---|---|---|
+| ARG, **plazmid** | 14 128 bp | 43,4% |
+| ARG, **chromosom** | **248 451 bp** | 5,4% |
+| metal, **plazmid** | **3 929 bp** | 67,3% |
+| metal, **chromosom** | 21 641 bp | 16,4% |
+
+Różnica plazmid–chromosom jest **17,6-krotna** dla ARG, co jest dokładnie oczekiwanym
+podpisem współmobilizacji: geny oporności jadą razem z mcr tylko wtedy, gdy jadą na
+plazmidzie. **Geny metaliczne leżą jeszcze bliżej niż ARG** (mediana 3,9 kb wobec
+14,1 kb), co istotnie wzmacnia argument o koselekcji metalami.
+
+Najciekawsze jest to, że ranking sąsiadów **zmienia się** względem rankingu
+współwystępowania. Najbliższymi sąsiadami mcr w promieniu 10 kb są **blaCTX-M-9 (367),
+aph(6)-Id (245), kolejny gen mcr (180), bleO (166) i blaTEM-1 (73)** — natomiast
+`sul1` i `qacEΔ1`, które dominowały w zestawieniu współwystępowania, **nie są
+sąsiadami bezpośrednimi**: leżą gdzie indziej na tym samym plazmidzie. Innymi słowy,
+integron klasy 1 jest częstym współpasażerem, ale to ESBL `blaCTX-M-9` jedzie z mcr
+w tej samej kasecie.
 
 ### 4.7 Elementy mobilne w otoczeniu
 `fig15`
@@ -287,6 +341,12 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 | Dynamika czasowa z oceną wiarygodności dat | **zrobione** (sekcja 4.9) |
 | Pobranie GenBank dla kontigów kandydatów (0–20% pokrycia CDS) i etap `06` | jedyna droga do oceny IS/koniugacji u kandydatów |
 | Walidacja odtworzenia bazy z licencjatu | potrzebny Supplementary File 1 z licencjatu (tabela 6 307 rekordów z akcesjami) |
-| Analiza **T4SS / koniugacji** jako osobna figura | dane są, figura do dorobienia |
+| Analiza **T4SS / koniugacji** wg replikonu | **zrobione** (`fig21`, sekcja 4.5) |
+| **Odległość** mcr do najbliższego ARG/MRG (obietnica z licencjatu) | **zrobione** (`fig19`, sekcja 4.6) |
+| **Weryfikacja geNomad** białkami replikacyjnymi (obietnica z licencjatu) | **zrobione** (`fig20`, sekcja 3.6) |
+| Metadane **BioSample** (obietnica z licencjatu) | do zrobienia, wymaga pobierania z NCBI |
+| **Wyspy genomowe** (z notatek) | nieuruchomione, wymaga narzędzia na HPC |
+| Sieć podobieństwa kandydatów w stylu Gephi (z notatek) | klastry są, figury sieciowej brak |
+| Sekwencje **niekodujące** (z oficjalnego opisu) | do rozważenia |
 | **MetaGraph** | do rozważenia |
 | Kontekst niekodujący | do rozważenia |

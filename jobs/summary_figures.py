@@ -379,5 +379,91 @@ if _cl.exists() and _mt.exists():
     ax.grid(axis="x", visible=False)
     save(fig, "fig18_candidate_landscape.png", "candidate landscape")
 
+# --- 19. how close the co-located resistance genes actually sit -------------
+# Sharing a contig is not the same as being co-mobilised. Distance separates the
+# two, and it separates plasmids from chromosomes very sharply.
+from collections import defaultdict as _dd2
+_per = _dd2(lambda: {"mcr": [], "arg": [], "mrg": []})
+_cls2 = {r[0]: (r[1] or "unclassified") for r in
+         q(G, "SELECT nuc_core,genomad_classification FROM contigs WHERE has_mcr=1 AND nuc_core IS NOT NULL")}
+for _nc, _im, _ia, _ir, _s, _e in q(G, """SELECT h.nuc_core,h.is_mcr,h.is_arg,h.is_mrg,h.hit_start,h.hit_end
+      FROM hits h WHERE h.hit_start IS NOT NULL
+      AND h.nuc_core IN (SELECT nuc_core FROM contigs WHERE has_mcr=1)"""):
+    _m = (_s + _e) // 2
+    _d = _per[_nc]
+    if _im: _d["mcr"].append(_m)
+    elif _ia: _d["arg"].append(_m)
+    elif _ir: _d["mrg"].append(_m)
+_series = {}
+for _kind in ("arg", "mrg"):
+    _by = _dd2(list)
+    for _nc, _d in _per.items():
+        if not _d[_kind] or not _d["mcr"]: continue
+        _k = _cls2.get(_nc, "?")
+        for _m in _d["mcr"]:
+            _by[_k].append(min(abs(o - _m) for o in _d[_kind]))
+    for _k in ("plasmid", "chromosome"):
+        if _by.get(_k): _series[(_kind, _k)] = sorted(_by[_k])
+fig, ax = plt.subplots(figsize=(7.4, 4.4))
+_style = {("arg", "plasmid"): (C[5], "-", "ARG, plasmid"), ("arg", "chromosome"): (C[5], "--", "ARG, chromosome"),
+          ("mrg", "plasmid"): (C[4], "-", "metal, plasmid"), ("mrg", "chromosome"): (C[4], "--", "metal, chromosome")}
+for _k, _v in _series.items():
+    col, ls, lab = _style[_k]
+    xs = [max(d, 100) for d in _v]
+    ys = [100 * (i + 1) / len(_v) for i in range(len(_v))]
+    ax.plot(xs, ys, color=col, ls=ls, lw=1.8, label=f"{lab} (n={len(_v):,})")
+ax.set_xscale("log"); ax.axvline(10000, color=INK, lw=0.9, ls=":")
+ax.text(10800, 92, "10 kb", fontsize=8, color=INK)
+ax.set_xlabel("distance from the mcr gene to the nearest such gene (bp, log)")
+ax.set_ylabel("% of mcr genes")
+ax.set_title("Co-located is not co-mobilised: distance tells them apart")
+ax.legend(frameon=False, fontsize=8, loc="upper left"); ax.grid(axis="x", visible=False)
+save(fig, "fig19_resistance_proximity.png", "distance to nearest ARG/MRG")
+
+# --- 20. checking the geNomad calls against plasmid replication proteins ----
+_rep = set(r[0] for r in q(G, """SELECT DISTINCT nuc_core FROM contig_cds WHERE
+   product LIKE '%replication initiat%' OR product LIKE '%RepA%' OR product LIKE '%RepB%'
+   OR product LIKE '%RepE%' OR product LIKE '%plasmid replication%'"""))
+_cds = set(r[0] for r in q(G, "SELECT DISTINCT nuc_core FROM contig_cds"))
+_rows = _dd2(list)
+for _nc, _gc, _ln in q(G, "SELECT nuc_core,genomad_classification,length FROM contigs WHERE has_mcr=1 AND nuc_core IS NOT NULL"):
+    _rows[_gc or "unclassified"].append((_nc, _ln or 0))
+_ord = [c for c in ("plasmid", "chromosome", "virus") if c in _rows]
+_pct, _lab = [], []
+for _c in _ord:
+    _w = [x for x in _rows[_c] if x[0] in _cds]
+    _r = sum(1 for nc, _ in _w if nc in _rep)
+    _pct.append(100 * _r / max(len(_w), 1)); _lab.append(f"{_c}\n(n={len(_w):,})")
+fig, ax = plt.subplots(figsize=(6.4, 3.6))
+ax.bar(_lab, _pct, color=[C[0], C[1], C[2]][:len(_ord)], width=0.6)
+for i, v in enumerate(_pct):
+    ax.text(i, v + 1.2, f"{v:.1f}%", ha="center", fontsize=9, color=MUTED)
+_big = sum(1 for nc, ln in _rows.get("plasmid", []) if ln > 3_000_000)
+ax.set_ylabel("% carrying a plasmid replication protein")
+ax.set_title("Do the geNomad calls hold up?\n"
+             f"plasmid calls are enriched over chromosome calls, but {_big} of them exceed 3 Mb")
+ax.set_ylim(0, max(_pct) * 1.3); ax.grid(axis="x", visible=False)
+save(fig, "fig20_genomad_check.png", "geNomad verification")
+
+# --- 21. conjugation machinery by replicon type ----------------------------
+_conj = set(r[0] for r in q(G, """SELECT DISTINCT nuc_core FROM contig_cds WHERE product LIKE '%conjug%'
+   OR product LIKE '%type IV secretion%' OR product LIKE '%relaxase%' OR product LIKE '%mobilization%'"""))
+_pairs = []
+for _rt, _n in q(G, """SELECT mob_rep_type, COUNT(DISTINCT nuc_core) FROM contigs
+      WHERE has_mcr=1 AND mob_rep_type IS NOT NULL AND mob_rep_type!='' GROUP BY 1
+      HAVING COUNT(DISTINCT nuc_core)>=150 ORDER BY 2 DESC"""):
+    _got = sum(1 for r in q(G, "SELECT nuc_core FROM contigs WHERE has_mcr=1 AND mob_rep_type=?", _rt)
+               if r[0] in _conj)
+    _pairs.append((_rt, 100 * _got / max(_n, 1), _n))
+_pairs.sort(key=lambda t: t[1])
+fig, ax = plt.subplots(figsize=(7.0, 3.8))
+ax.barh([p[0] for p in _pairs], [p[1] for p in _pairs], color=C[0], height=0.66)
+for i, (rt, pc, n) in enumerate(_pairs):
+    ax.text(pc + 1.5, i, f"{pc:.0f}%  (n={n:,})", va="center", fontsize=8, color=MUTED)
+ax.set_xlim(0, 118); ax.set_xlabel("% of contigs carrying conjugation or T4SS machinery")
+ax.set_title("Conjugative potential by replicon type\nIncI2, the dominant epidemic mcr carrier, is almost always equipped")
+ax.grid(axis="y", visible=False)
+save(fig, "fig21_conjugation_by_replicon.png", "conjugation by replicon")
+
 P.close(); G.close()
 print("done")
