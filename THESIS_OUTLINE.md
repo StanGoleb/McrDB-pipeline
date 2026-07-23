@@ -127,19 +127,39 @@ wyniku z 4.4: pula nieprzypisana jest chromosomalna, bo **jest rezerwuarem, a ni
 efektem mobilizacji**. Ogółem **93% kandydatów siedzi na chromosomie**, 6,5% na
 plazmidach, 0,4% w kontigach wirusowych.
 
-**Wyjątki są tym, co liczy się dla oceny ryzyka.** Trzy klastry (105 rekordów) są
-przeważnie plazmidowe:
+**Wyjątki są tym, co liczy się dla oceny ryzyka**, ale wymagają ostrożności. Lokalizację
+liczymy **na poziomie kontiga niosącego dane białko** (`src_nucleotide_accession`),
+nie na poziomie assembly; powiązanie udało się dla 2 142 z 2 142 kandydatów. Trzy
+klastry są przeważnie plazmidowe:
 
-| n | najbliższa | identyczność | % plazmid | organizm |
-|---|---|---|---|---|
-| 47 | mcr-10 | **83,5–91,4%** | 77% | *Cronobacter turicensis*, *Buttiauxella* |
-| 40 | mcr-8 | 67,9–73,1% | 80% | *Pectobacterium* (patogen roślin) |
-| 18 | mcr-8 | 70,5–70,7% | 100% | *Atlantibacter hermannii* |
+| n | najbliższa | identyczność | % plazmid | mediana długości | replikon | ARG na tym replikonie |
+|---|---|---|---|---|---|---|
+| 47 | mcr-10 | **83,5–91,4%** | 70% | 36 882 bp | **IncFIB** (12/33) | **brak** |
+| 40 | mcr-8 | 67,9–73,1% | 80% | **4 862 913 bp** | nietypowany | vat, fos |
+| 18 | mcr-8 | 70,5–70,7% | 100% | 85 476 bp | nietypowany | vat, catA1 |
 
-Pierwszy z nich jest najmocniejszym pojedynczym kandydatem na **nowy, faktycznie
-zmobilizowany wariant mcr**: najwyższa identyczność do nazwanej rodziny w całym zbiorze
-kandydatów, a przy tym nośnik plazmidowy. To jest konkretny obiekt do oceny ryzyka,
-o którą prosi opis pracy.
+Wnioski, każdy z zastrzeżeniem:
+
+- **Klaster *Cronobacter* / mcr-10** jest jedynym, który wygląda na realny plazmid:
+  sensowna wielkość (~37 kb), typowalny replikon IncFIB i najwyższa identyczność do
+  nazwanej rodziny w całym zbiorze kandydatów. Ale **nie wiezie ze sobą żadnego ARG**,
+  a wykryte geny metaliczne to transportery żelaza i cynku, czyli funkcje
+  gospodarskie, nie operony oporności. To zmobilizowany gen mcr-podobny **bez kasety
+  oporności**, więc nie jest to profil ryzyka MDR.
+- **Klaster *Pectobacterium* należy odrzucić.** Mediana „plazmidu" wynosi **4,86 Mb**,
+  czyli rozmiar chromosomu. To niemal na pewno **błędna klasyfikacja geNomad** na
+  dużych kontigach chromosomowych u taksonów spoza Enterobacteriaceae. Warto zgłosić
+  jako osobne spostrzeżenie kontroli jakości.
+- **Klaster *Atlantibacter*** ma wiarygodną wielkość plazmidu (85 kb) i niesie
+  **realną oporność na metale**: operon `ter` (14/18) i reduktazę rtęci (14/18), czyli
+  sygnaturę typową dla IncHI2. Replikonu nie udało się otypować.
+
+**Czego nie wiemy i dlaczego.** Kontekstu IS i markerów koniugacji dla tych klastrów
+**nie da się obecnie ocenić**: dane CDS pokrywają 0 z 33, 5 z 32 i 0 z 18 kontigów,
+wobec 89% pokrycia dla głównego zbioru mcr. Wcześniejszy odczyt „zero transpozaz"
+byłby odczytaniem pustki jako dowodu. Domknięcie tego pytania wymaga pobrania rekordów
+GenBank dla tych konkretnych kontigów i przepuszczenia ich przez etap `06`, co jest
+konkretnym, wąskim zadaniem dla pipeline'u.
 
 ### 4.3 Pokrewieństwo rodzin
 `fig03` family × family · `fig04` subfamily × subfamily
@@ -198,7 +218,34 @@ największej grupy: konserwowane `mcr-9 + wbuC` z wymiennym IS3 / IS5 / IS5-IS11
 IS26.
 
 ### 4.9 Dynamika czasowa
-`fig14`
+`fig05` lata zbioru · `fig14` lata wg rodziny
+
+**Najpierw ostrzeżenie metodyczne, bez którego ta sekcja jest bezwartościowa.** Daty
+zbioru są częściowo niewiarygodne: w bazie jest rekord datowany na **1905**, a lata
+1980–1999 mają podejrzanie równe 10–30 rekordów rocznie, co jest sygnaturą dat
+domyślnych. Część wczesnych dat jest jednak autentyczna i pochodzi z **kolekcji
+szczepów** (np. *Aeromonas salmonicida* z 1953 i 1968 z Wielkiej Brytanii i Norwegii).
+Dlatego **nie wolno opierać wniosków na minimum**; poniżej używamy 5. percentyla.
+
+**Wykrycie spóźnia się za obiegiem o lata.** Zestawiając 5. percentyl daty zbioru
+z datą opisania rodziny: mcr-1 osiąga 5% rekordów już w **2012**, a opisano go w 2015;
+mcr-9 w **2007**, a opisano w 2019; mcr-8 w **2015**, opisano w 2018. Geny krążyły
+w próbkach na długo przed nazwaniem, co jest bezpośrednim argumentem za nadzorem
+opartym na sekwencjach, a nie na liście znanych wariantów. Szczyt próbkowania dla
+mcr-1 i mcr-9 przypada na **2019**.
+
+Osobno wzmacnia to wynik z 4.2b: chromosomalne rekordy *Aeromonas* niosące geny
+mcr-3-podobne pochodzą ze szczepów kolekcyjnych sprzed dekad. Rezerwuar był obecny
+na długo przed mobilizacją, i dochodzimy do tego dwiema niezależnymi drogami:
+klastrowaniem sekwencji i datami zbioru.
+
+**Skład środowisk się przesunął, ale to nie jest zmiana występowania.** Udział próbek
+zwierzęcych rośnie z 26,8% (2012) do 41,7% (2020) i 39,8% (2022), a klinicznych spada
+z 51,8% do około 34–43%. Kusi, by czytać to przez pryzmat zakazów stosowania kolistyny
+w hodowli, ale **to jest skład próbkowania, nie częstość występowania**: jeśli nadzór
+przesunął się na fermy, udział zwierzęcy rośnie niezależnie od biologii. Warto to
+napisać wprost, bo w literaturze cytowanej w licencjacie ten sam typ liczby bywa
+interpretowany jako spadek występowania.
 
 ### 4.10 Zasób: baza i aplikacja
 Tabela białek z filtrami i wyszukiwaniem, widok genomu z mapą genów, porównanie
@@ -215,7 +262,10 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
   kontekście z markerem koniugacji to inny profil ryzyka niż wariant chromosomalny.
 - **Obciążenie próbkowania** — 4.1.
 - **Ograniczenia** — 1 663 rekordy bez assembly, 31 assembly nie do pobrania, typowanie
-  replikonów dla 1/3, grupowanie otoczeń jako przybliżenie.
+  replikonów dla 1/3, grupowanie otoczeń jako przybliżenie, niewiarygodna część dat
+  zbioru, oraz **błędne klasyfikacje geNomad na dużych kontigach chromosomowych**
+  („plazmidy" o medianie 4,86 Mb u *Pectobacterium*), które trzeba filtrować progiem
+  długości.
 
 ## 6. Conclusions
 
@@ -233,7 +283,9 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 |---|---|
 | **Progi podobieństwa** per rodzina + dowód, że globalny próg jest niemożliwy | **zrobione** (`fig17`, `family_thresholds.json`) |
 | Charakterystyka **2 142 kandydatów**: klastry, progenitory, lokalizacja | **zrobione** (`fig18`, sekcja 4.2b) |
-| Kontekst genomowy trzech klastrów plazmidowych (co jeszcze wiozą, jakie IS) | naturalny następny krok |
+| Kontekst genomowy trzech klastrów plazmidowych | **zrobione** (sekcja 4.2b) |
+| Dynamika czasowa z oceną wiarygodności dat | **zrobione** (sekcja 4.9) |
+| Pobranie GenBank dla kontigów kandydatów (0–20% pokrycia CDS) i etap `06` | jedyna droga do oceny IS/koniugacji u kandydatów |
 | Walidacja odtworzenia bazy z licencjatu | potrzebny Supplementary File 1 z licencjatu (tabela 6 307 rekordów z akcesjami) |
 | Analiza **T4SS / koniugacji** jako osobna figura | dane są, figura do dorobienia |
 | **MetaGraph** | do rozważenia |
