@@ -59,14 +59,50 @@ konkretne figury z `docs/figures/` i liczby z `SUMMARY.md`.
 (10 010). Próbkowanie skrajnie nierówne: Chiny 8 017, USA 5 701. **To trzeba od razu
 nazwać obciążeniem wysiłku sekwencyjnego**, żeby nie czytać go jako biologii.
 
-### 4.2 Klasyfikacja i próg podobieństwa; kandydaci nieadnotowani
-`fig16`
+### 4.2 Klasyfikacja i progi podobieństwa; kandydaci nieadnotowani
+`fig16` rozkład identyczności · `fig17` progi per rodzina
 
-Rozkład identyczności do najbliższej referencji jest **wyraźnie dwumodalny**:
-adnotowane średnio 99,0% (25 933 z 27 367 powyżej 90%), nieadnotowane średnio 74,1%
-(1 777 z 2 320 poniżej 80%). To jest empiryczna podstawa progu. **Do dokończenia:**
-formalne wyznaczenie progu co 0,5% i walidacja, że przy 100% odtwarza się baza
-z licencjatu.
+To jest rozdział, w którym praca odpowiada na cel 1, i ma mocną, negatywną tezę
+metodyczną wartą osobnego akapitu.
+
+**Klasyfikacja przez najlepsze trafienie działa i jest zwalidowana.** Dla 27 366
+z 27 367 rekordów adnotowanych najbliższa z 116 referencji należy do **tej samej
+rodziny**, którą podał deponent (99,996% zgodności). Jeden rekord odstaje. Przypisania
+rodziny nie trzeba więc podpierać żadnym progiem.
+
+**Pojedynczy globalny próg jest niemożliwy, i można to udowodnić.** Najluźniejsza
+rodzina wewnętrznie (mcr-3: jej referencje schodzą do 88,8%) jest **luźniejsza** niż
+najciaśniejsza para różnych rodzin (mcr-9 vs mcr-11: 92,9%). Przedziały nakładają się
+o 4,1 pp. Każde cięcie utrzymujące mcr-3 w całości scala mcr-9 z mcr-11, i odwrotnie.
+Potwierdza to obserwację z licencjatu, że progi nadawania numerów alleli nie są ściśle
+zdefiniowane, ale podaje jej twardą, liczbową postać.
+
+**Winowajcą jest mcr-3.** Realne rekordy tej rodziny schodzą do 82,8%, a **1 783 z 3 263
+(55%) leżą poniżej 95%** i 1 432 poniżej 90%. Żadna inna rodzina nie schodzi poniżej
+około 93%. Próg 95% odrzuciłby więc ponad połowę autentycznej rodziny mcr-3. To zgadza
+się z licencjatem, gdzie mcr-3 miał najniższą średnią identyczność i 42 podwarianty,
+z mcr-3.17 jako skrajnym odstającym.
+
+**Rozwiązanie: jeden próg na rodzinę**, wyznaczony z obserwowanego rozrzutu realnych
+rekordów, ale nigdy niżej niż podobieństwo tej rodziny do najbliższej obcej rodziny
+(co gwarantuje brak kolizji międzyrodzinowych):
+
+| rodzina | próg | rodzina | próg | rodzina | próg |
+|---|---|---|---|---|---|
+| mcr-1 | 92,0% | mcr-10 | 94,2% | mcr-11 | 99,5% |
+| mcr-9 | 95,4% | mcr-8 | 92,5% | mcr-7 | 80,5% |
+| mcr-3 | 82,3% | mcr-5 | 95,6% | mcr-6 | 99,5% |
+| mcr-2 | 94,4% | mcr-4 | 95,7% | | |
+
+Zastosowane do 2 320 kandydatów nieadnotowanych: **178 mieści się w progu istniejącej
+rodziny** (mcr-7: 61, mcr-9: 33, mcr-1: 32, mcr-10: 30, mcr-3: 19), a **2 142 leży
+poniżej każdego progu i pozostaje kandydatami na warianty nowe**.
+
+Zastrzeżenia do zaraportowania: progi dla mcr-6 (n=2), mcr-7 (n=3) i mcr-11 (n=21)
+opierają się na kilku rekordach i są niepewne, co widać po 61 przypisaniach do mcr-7.
+Ponadto licencjat operował na **identyczności nukleotydowej** (blastn, `-perc_identity 60`,
+`-qcov_hsp_perc 75`), a ta praca na **białkowej**, więc progów nie da się przenieść
+wprost między pracami.
 
 ### 4.3 Pokrewieństwo rodzin
 `fig03` family × family · `fig04` subfamily × subfamily
@@ -158,8 +194,9 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 
 | | status |
 |---|---|
-| Charakterystyka **2 320 kandydatów nieadnotowanych** (czy tworzą spójne nowe grupy) | **do zrobienia — rdzeń celu 1** |
-| Formalny **próg co 0,5%** + walidacja odtworzenia bazy z licencjatu | do zrobienia, potrzebny zbiór z licencjatu |
+| **Progi podobieństwa** per rodzina + dowód, że globalny próg jest niemożliwy | **zrobione** (`fig17`, `family_thresholds.json`) |
+| Charakterystyka **2 142 kandydatów** poniżej progów: czy tworzą spójne nowe grupy | **do zrobienia — domknięcie celu 1** |
+| Walidacja odtworzenia bazy z licencjatu | potrzebny Supplementary File 1 z licencjatu (tabela 6 307 rekordów z akcesjami) |
 | Analiza **T4SS / koniugacji** jako osobna figura | dane są, figura do dorobienia |
 | **MetaGraph** | do rozważenia |
 | Kontekst niekodujący | do rozważenia |

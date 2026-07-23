@@ -292,5 +292,42 @@ ax.set_title("Separating known variants from novel candidates")
 ax.legend(frameon=False); ax.grid(axis="x", visible=False)
 save(fig, "fig16_identity_threshold.png", "identity threshold")
 
+# --- 17. per-family classification thresholds ------------------------------
+# A single global identity cut-off is impossible: the loosest family internally
+# is looser than the tightest pair of distinct families. Each family does have
+# its own window, between the highest identity it reaches to any OTHER family
+# and the lowest identity its own real records show.
+if mxp.exists():
+    hmx = json.loads(mxp.read_text())
+    ff, fmx = hmx["families"], hmx["famMatrix"]
+    maxother = {f: max([fmx[i][j] for j in range(len(ff)) if j != i and fmx[i][j] is not None] or [0])
+                for i, f in enumerate(ff)}
+    obs = {}
+    for f, pid in q(P, """SELECT src_mcr_family, mcrdb_closest_pident FROM proteins
+          WHERE src_mcr_family NOT IN ('','missing') AND src_mcr_family IS NOT NULL
+          AND src_mcr_family=mcrdb_closest_family AND mcrdb_closest_pident IS NOT NULL"""):
+        obs.setdefault(f, []).append(pid)
+    order = sorted(obs, key=lambda f: -len(obs[f]))
+    fig, ax = plt.subplots(figsize=(7.6, 4.6))
+    for i, f in enumerate(order):
+        v = sorted(obs[f]); lo, mo = v[0], maxother.get(f, 0)
+        thr = max(lo - 0.5, mo + 0.5)
+        ax.plot([mo, lo], [i, i], color=GRID, lw=6, solid_capstyle="butt", zorder=1)
+        ax.plot([lo, 100], [i, i], color=C[0], lw=6, solid_capstyle="butt", zorder=2,
+                label="real records of this family" if i == 0 else None)
+        ax.plot([mo], [i], marker="|", ms=11, mew=2, color=C[7], zorder=3,
+                label="closest other family" if i == 0 else None)
+        ax.plot([thr], [i], marker="v", ms=7, color=INK, zorder=4,
+                label="proposed threshold" if i == 0 else None)
+        ax.text(101, i, f"n={len(v):,}", va="center", fontsize=7.5, color=MUTED)
+    ax.set_yticks(range(len(order))); ax.set_yticklabels(order)
+    ax.invert_yaxis(); ax.set_xlim(35, 108)
+    ax.set_xlabel("% amino-acid identity to the closest reference")
+    ax.set_title("Why one global cut-off cannot work, and what replaces it\n"
+                 "grey = the window a threshold must sit in, per family")
+    ax.legend(frameon=False, loc="lower left", fontsize=8)
+    ax.grid(axis="y", visible=False)
+    save(fig, "fig17_family_thresholds.png", "per-family thresholds")
+
 P.close(); G.close()
 print("done")
