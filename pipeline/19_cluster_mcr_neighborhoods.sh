@@ -1,0 +1,12 @@
+#!/bin/bash
+#SBATCH -J mcr_neighborhoods
+#SBATCH -w hpc2
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=48G
+#SBATCH -o logs/neighborhoods_%j.out
+#SBATCH -e logs/neighborhoods_%j.err
+
+source config.sh && source "$CONDA_SH"
+conda activate mgr
+
+python3 jobs/cluster_mcr_neighborhoods.py

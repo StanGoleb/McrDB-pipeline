@@ -26,6 +26,6 @@ while read -r INFA; do
     if [ -f "$OUT_TBL" ]; then continue; fi
 
     # Uruchomienie hmmsearch dla jednego batcha
-    hmmsearch --cpu 4 --tblout "$OUT_TBL" "$HMM_DB" "$INFA" > /dev/null
+    hmmsearch --cpu 4 -E 1e-5 --tblout "$OUT_TBL" "$HMM_DB" "$INFA" > /dev/null
 
 done < "$MY_LIST"

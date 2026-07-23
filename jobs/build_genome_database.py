@@ -72,6 +72,7 @@ def init_db(path: Path):
     CREATE TABLE contigs(
       contig_id TEXT PRIMARY KEY,
       nuc_core TEXT,
+      length INTEGER,
       assembly_id TEXT,
       is_no_asm INTEGER,
       contig_class TEXT,
@@ -210,6 +211,19 @@ def load_contig_maps(gb_root: Path, gb_coex_root: Path):
             contig_to_asm.setdefault(core, asm)
             contig_class.setdefault(core, "coex_contig")
     return contig_to_asm, contig_class, contig_full
+
+def load_contig_lengths(meta_parquet: Path, meta_coex_parquet: Path):
+    lengths = {}
+    for p in (meta_parquet, meta_coex_parquet):
+        if p and p.exists():
+            df = pd.read_parquet(p, columns=["nucleotide", "length"])
+            for acc, ln in zip(df["nucleotide"], df["length"]):
+                if isinstance(acc, str) and pd.notna(ln):
+                    lengths[acc] = int(ln)
+        else:
+            print(f"[WARN] nuccore meta not found: {p}")
+    print(f"[INFO] Loaded {len(lengths):,} contig lengths")
+    return lengths
 
 def load_genomad(path_tsv: Path):
     if not path_tsv.exists(): return {}
@@ -568,6 +582,7 @@ def build_locus_map(args):
 def main(args):
     contig_to_asm, contig_class_map, contig_full = load_contig_maps(
         Path(args.gb_root), Path(args.gb_coex_root))
+    contig_len = load_contig_lengths(Path(args.nuccore_meta), Path(args.nuccore_meta_coex))
     genomad    = load_genomad(Path(args.genomad_tsv))
     pair_meta, mcr_by_contig, mcr_by_asm, annot_env_by_asm = load_proteins(Path(args.proteins_sqlite))
     cds_idx    = load_cds(Path(args.cds_parquet))
@@ -591,7 +606,7 @@ def main(args):
         mcrs   = mcr_by_contig.get(nuc, [])
         mob    = mob_meta.get(nuc, {})
         contig_rows.append((
-            full, nuc, asm, 1 if asm is None else 0, cclass,
+            full, nuc, contig_len.get(full), asm, 1 if asm is None else 0, cclass,
             1 if mcrs else 0, len(mcrs),
             # genomad
             g.get("chromosome_score"), g.get("plasmid_score"),
@@ -616,12 +631,12 @@ def main(args):
             elif cclass == "coex_contig": d["coex"] += 1
 
     cur.executemany("""INSERT INTO contigs
-      (contig_id,nuc_core,assembly_id,is_no_asm,contig_class,has_mcr,mcr_genes_count,
+      (contig_id,nuc_core,length,assembly_id,is_no_asm,contig_class,has_mcr,mcr_genes_count,
        genomad_chromosome_score,genomad_plasmid_score,genomad_virus_score,genomad_classification,
        mob_molecule_type,mob_primary_cluster,mob_secondary_cluster,
        mob_rep_type,mob_relaxase_type,mob_mpf_type,mob_predicted_mobility,mob_mash_neighbor,
        mge_elements,tncomp_elements)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", contig_rows)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", contig_rows)
 
     cur.executemany("""INSERT INTO assemblies
       (assembly_id,ncbi_url,n_contigs_total,n_contigs_mcr,n_contigs_coex,annotated_environment)
@@ -657,7 +672,10 @@ def main(args):
 
         is_mcr = 1 if (prot, nuc) in pair_meta else 0
         is_arg = 1 if (amr and not is_mcr) else 0
-        is_mrg = 1 if (methmm and not is_mcr) else 0
+        # Exclude non-metal multidrug/antibiotic efflux HMM profiles
+        # (Multidrug_efflux_*, Multidrug_resistance_*) that are homologous to
+        # antibiotic efflux pumps (e.g. tet(A)) and wrongly flag them as metal.
+        is_mrg = 1 if (methmm and not is_mcr and not str(methmm.get("methmm_gene") or "").startswith("Multidrug_")) else 0
 
         min_dist_idx = min_dist_bp = None
         if is_mcr:
@@ -777,6 +795,8 @@ if __name__ == "__main__":
     ap.add_argument("--methmm_coex_dir",        default="data/results/methmm_coex")
     ap.add_argument("--proteins_sqlite",        default="data/results/extracted_metadata/proteins_v2.sqlite")
     ap.add_argument("--cds_parquet",            default="data/assemblies/parsed/cds_features_annotated.parquet")
+    ap.add_argument("--nuccore_meta",           default="data/assemblies/parsed/nuccore_meta.parquet")
+    ap.add_argument("--nuccore_meta_coex",      default="data/assemblies/parsed_coex/nuccore_meta.parquet")
     ap.add_argument("--genomad_tsv",            default="data/results/genomad/nuccore_contigs_aggregated_classification/nuccore_contigs_aggregated_classification.tsv")
     ap.add_argument("--mobsuite_contig_report", default="data/results/mobsuite/contig_report.txt")
     ap.add_argument("--mobsuite_mge_report",    default="data/results/mobsuite/mge.report.txt")

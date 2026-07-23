@@ -16,3 +16,7 @@ logs/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# safety backups of edited pipeline scripts
+*.bak_*
+__pycache__/
