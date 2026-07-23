@@ -180,5 +180,117 @@ ax.set_xlabel("AMRFinderPlus gene hits"); ax.set_title("Quality of the ARG calls
 ax.grid(axis="y", visible=False); ax.margins(x=0.15)
 save(fig, "fig09_arg_quality.png", "ARG call quality")
 
+# --- 10. genomic location by mcr family ------------------------------------
+loc = q(G, """SELECT COALESCE(NULLIF(h.mcr_family,''),'unassigned') fam,
+  SUM(c.genomad_classification='plasmid'), SUM(c.genomad_classification='chromosome'), COUNT(*)
+  FROM hits h JOIN contigs c ON c.contig_id=h.contig_id
+  WHERE h.is_mcr=1 GROUP BY fam HAVING COUNT(*)>=50 ORDER BY COUNT(*) DESC""")
+loc = loc[::-1]
+fig, ax = plt.subplots(figsize=(7.0, 4.2))
+labels = [r[0] for r in loc]
+pl = [100 * r[1] / r[3] for r in loc]; ch = [100 * r[2] / r[3] for r in loc]
+ax.barh(labels, pl, color=C[0], height=0.7, label="plasmid")
+ax.barh(labels, ch, left=pl, color=C[1], height=0.7, label="chromosome")
+for i, r in enumerate(loc):
+    ax.text(101, i, f"n={r[3]:,}", va="center", fontsize=7.5, color=MUTED)
+ax.set_xlim(0, 118); ax.set_xlabel("% of mcr gene hits")
+ax.set_title("Where each mcr family sits: plasmid or chromosome (geNomad)")
+ax.legend(frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.13)); ax.grid(axis="y", visible=False)
+save(fig, "fig10_location_by_family.png", "location by family")
+
+# --- 11. plasmid replicon types carrying mcr --------------------------------
+rep = q(G, """SELECT mob_rep_type, COUNT(*) FROM contigs
+  WHERE has_mcr=1 AND mob_rep_type IS NOT NULL AND mob_rep_type!='' GROUP BY 1 ORDER BY 2 DESC LIMIT 12""")[::-1]
+typed = sum(r[1] for r in q(G, "SELECT 1, COUNT(*) FROM contigs WHERE has_mcr=1 AND mob_rep_type IS NOT NULL AND mob_rep_type!=''"))
+total_mcr = q(G, "SELECT COUNT(*) FROM contigs WHERE has_mcr=1")[0][0]
+fig, ax = plt.subplots(figsize=(6.8, 4.4))
+ax.barh([r[0] for r in rep], [r[1] for r in rep], color=C[0], height=0.7)
+for i, r in enumerate(rep):
+    ax.text(r[1] + rep[-1][1] * 0.01, i, f"{r[1]:,}", va="center", fontsize=8, color=MUTED)
+ax.set_xlabel("mcr contigs"); ax.margins(x=0.13); ax.grid(axis="y", visible=False)
+ax.set_title(f"Replicon types of mcr-carrying contigs (MOB-suite)\ntyped for {typed:,} of {total_mcr:,} mcr contigs")
+save(fig, "fig11_replicon_types.png", "replicon types")
+
+# --- 12. antibiotic-resistance genes sharing a contig with mcr --------------
+arg = q(G, """SELECT amr_gene, COUNT(DISTINCT contig_id) FROM hits
+  WHERE is_arg=1 AND amr_gene IS NOT NULL
+    AND contig_id IN (SELECT contig_id FROM contigs WHERE has_mcr=1)
+  GROUP BY 1 ORDER BY 2 DESC LIMIT 15""")[::-1]
+fig, ax = plt.subplots(figsize=(6.8, 4.8))
+ax.barh([r[0] for r in arg], [r[1] for r in arg], color=C[5], height=0.7)
+for i, r in enumerate(arg):
+    ax.text(r[1] + arg[-1][1] * 0.01, i, f"{r[1]:,}", va="center", fontsize=8, color=MUTED)
+ax.set_xlabel("mcr contigs carrying the gene"); ax.margins(x=0.13); ax.grid(axis="y", visible=False)
+ax.set_title("Antibiotic-resistance genes co-located with mcr")
+save(fig, "fig12_arg_cooccurrence.png", "ARG co-occurrence")
+
+# --- 13. metal-resistance genes sharing a contig with mcr -------------------
+mrg = q(G, """SELECT methmm_gene, COUNT(DISTINCT contig_id) FROM hits
+  WHERE is_mrg=1 AND methmm_gene IS NOT NULL
+    AND contig_id IN (SELECT contig_id FROM contigs WHERE has_mcr=1)
+  GROUP BY 1 ORDER BY 2 DESC LIMIT 15""")[::-1]
+fig, ax = plt.subplots(figsize=(6.8, 4.8))
+ax.barh([r[0] for r in mrg], [r[1] for r in mrg], color=C[4], height=0.7)
+for i, r in enumerate(mrg):
+    ax.text(r[1] + mrg[-1][1] * 0.01, i, f"{r[1]:,}", va="center", fontsize=8, color=MUTED)
+ax.set_xlabel("mcr contigs carrying the gene"); ax.margins(x=0.13); ax.grid(axis="y", visible=False)
+ax.set_title("Metal-resistance genes co-located with mcr (MetHMM, E \u2264 1e-5)")
+save(fig, "fig13_metal_cooccurrence.png", "metal co-occurrence")
+
+# --- 14. temporal dynamics per family --------------------------------------
+topfam = [r[0] for r in q(P, """SELECT src_mcr_family FROM proteins
+  WHERE src_mcr_family IS NOT NULL AND src_mcr_family NOT IN ('','missing')
+  GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 5""")]
+years = list(range(2010, 2025))
+fig, ax = plt.subplots(figsize=(7.4, 4.0))
+bottom = [0] * len(years)
+for k, fam in enumerate(topfam):
+    d = dict(q(P, """SELECT mcrdb_collection_year, COUNT(*) FROM proteins
+      WHERE src_mcr_family=? AND mcrdb_collection_year BETWEEN 2010 AND 2024 GROUP BY 1""", fam))
+    vals = [d.get(y, 0) for y in years]
+    ax.bar(years, vals, bottom=bottom, label=fam, color=C[k], width=0.78)
+    bottom = [b + v for b, v in zip(bottom, vals)]
+ax.set_xlabel("collection year"); ax.set_ylabel("protein records")
+ax.set_title("When each mcr family was sampled")
+ax.legend(frameon=False, ncol=5, fontsize=8); ax.grid(axis="x", visible=False)
+save(fig, "fig14_temporal_by_family.png", "temporal dynamics by family")
+
+# --- 15. insertion sequences flanking mcr ----------------------------------
+isq = """SELECT CASE
+   WHEN product LIKE '%IS3%' THEN 'IS3' WHEN product LIKE '%IS5%' THEN 'IS5'
+   WHEN product LIKE '%IS26%' OR product LIKE '%IS6%' THEN 'IS6/IS26'
+   WHEN product LIKE '%IS1182%' THEN 'IS1182' WHEN product LIKE '%IS21%' THEN 'IS21'
+   WHEN product LIKE '%IS30%' THEN 'IS30' WHEN product LIKE '%IS481%' THEN 'IS481'
+   WHEN product LIKE '%IS110%' THEN 'IS110' WHEN product LIKE '%ISL3%' THEN 'ISL3'
+   WHEN product LIKE '%transposase%' THEN 'other transposase' END fam,
+ COUNT(DISTINCT nuc_core) FROM contig_cds
+ WHERE is_mcr=0 AND product LIKE '%transposase%' GROUP BY fam HAVING fam IS NOT NULL ORDER BY 2 DESC"""
+iss = q(G, isq)[::-1]
+with_tn = q(G, "SELECT COUNT(DISTINCT nuc_core) FROM contig_cds WHERE product LIKE '%transposase%'")[0][0]
+allc = q(G, "SELECT COUNT(DISTINCT nuc_core) FROM contig_cds")[0][0]
+fig, ax = plt.subplots(figsize=(6.8, 4.2))
+ax.barh([r[0] for r in iss], [r[1] for r in iss], color=C[6], height=0.7)
+for i, r in enumerate(iss):
+    ax.text(r[1] + iss[-1][1] * 0.01, i, f"{r[1]:,}", va="center", fontsize=8, color=MUTED)
+ax.set_xlabel("mcr contigs with the element nearby"); ax.margins(x=0.13); ax.grid(axis="y", visible=False)
+ax.set_title(f"Insertion sequences in the mcr neighbourhood\n{with_tn:,} of {allc:,} mcr contigs carry a transposase within 25 kb")
+save(fig, "fig15_insertion_sequences.png", "IS elements near mcr")
+
+# --- 16. identity to the closest reference: annotated vs candidate ---------
+ann = [r[0] for r in q(P, """SELECT mcrdb_closest_pident FROM proteins
+  WHERE mcrdb_closest_pident IS NOT NULL AND src_mcr_family IS NOT NULL AND src_mcr_family NOT IN ('','missing')""")]
+una = [r[0] for r in q(P, """SELECT mcrdb_closest_pident FROM proteins
+  WHERE mcrdb_closest_pident IS NOT NULL AND (src_mcr_family IS NULL OR src_mcr_family IN ('','missing'))""")]
+bins = [50 + i for i in range(51)]
+fig, ax = plt.subplots(figsize=(7.4, 4.0))
+ax.hist(ann, bins=bins, color=C[0], alpha=0.85, label=f"annotated ({len(ann):,})")
+ax.hist(una, bins=bins, color=C[5], alpha=0.85, label=f"unannotated candidates ({len(una):,})")
+ax.set_yscale("log"); ax.axvline(90, color=INK, lw=1, ls="--")
+ax.text(90.4, ax.get_ylim()[1] * 0.35, "90%", fontsize=8, color=INK)
+ax.set_xlabel("% identity to the closest reference"); ax.set_ylabel("protein records (log)")
+ax.set_title("Separating known variants from novel candidates")
+ax.legend(frameon=False); ax.grid(axis="x", visible=False)
+save(fig, "fig16_identity_threshold.png", "identity threshold")
+
 P.close(); G.close()
 print("done")
