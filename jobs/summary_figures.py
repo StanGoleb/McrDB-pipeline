@@ -471,5 +471,46 @@ ax.set_title("Conjugative potential by replicon type\nIncI2, the dominant epidem
 ax.grid(axis="y", visible=False)
 save(fig, "fig21_conjugation_by_replicon.png", "conjugation by replicon")
 
+# --- 22. non-coding space around mcr ---------------------------------------
+# The thesis brief asks about non-coding sequence, not only neighbouring genes.
+# Intergenic gaps beside mcr are compared with the other gaps on the SAME contig,
+# so contig length, gene density and annotation quality all cancel out.
+from collections import defaultdict as _dd4
+_cls4 = {r[0]: (r[1] or "?") for r in q(G, "SELECT nuc_core,genomad_classification FROM contigs WHERE has_mcr=1 AND nuc_core IS NOT NULL")}
+_g4 = _dd4(list)
+for _nc, _st, _en, _im in q(G, "SELECT nuc_core,start,end,is_mcr FROM contig_cds WHERE start IS NOT NULL AND end IS NOT NULL"):
+    _g4[_nc].append((min(_st, _en), max(_st, _en), _im))
+_fl, _ot, _big = _dd4(list), _dd4(list), _dd4(int)
+for _nc, _gs in _g4.items():
+    if len(_gs) < 3: continue
+    _gs.sort(); _lo = _cls4.get(_nc, "?")
+    for _i in range(len(_gs) - 1):
+        _gap = _gs[_i + 1][0] - _gs[_i][1]
+        if _gap < 0: continue
+        if _gs[_i][2] or _gs[_i + 1][2]:
+            _fl[_lo].append(_gap)
+            if _gap >= 500: _big[_lo] += 1
+        else:
+            _ot[_lo].append(_gap)
+_locs = [l for l in ("plasmid", "chromosome") if _fl.get(l) and _ot.get(l)]
+fig, (ax, ax2) = plt.subplots(1, 2, figsize=(8.4, 3.6), gridspec_kw={"width_ratios": [1.25, 1]})
+_x = range(len(_locs)); _w = 0.36
+_mf = [sorted(_fl[l])[len(_fl[l]) // 2] for l in _locs]
+_mo = [sorted(_ot[l])[len(_ot[l]) // 2] for l in _locs]
+ax.bar([i - _w/2 for i in _x], _mf, _w, color=C[0], label="beside the mcr gene")
+ax.bar([i + _w/2 for i in _x], _mo, _w, color=GRID, label="elsewhere on the same contig")
+for _i, _l in enumerate(_locs):
+    ax.text(_i, max(_mf[_i], _mo[_i]) * 1.06, f"x{_mf[_i]/max(_mo[_i],1):.2f}", ha="center", fontsize=8.5, color=INK)
+ax.set_xticks(list(_x)); ax.set_xticklabels(_locs); ax.set_ylabel("median intergenic gap (bp)")
+ax.set_title("Non-coding space beside mcr"); ax.legend(frameon=False, fontsize=7.5)
+ax.grid(axis="x", visible=False); ax.set_ylim(0, max(_mf) * 1.25)
+_pc = [100 * _big[l] / len(_fl[l]) for l in _locs]
+ax2.bar(_locs, _pc, color=C[5], width=0.5)
+for _i, _v in enumerate(_pc):
+    ax2.text(_i, _v + 0.12, f"{_v:.1f}%", ha="center", fontsize=8.5, color=MUTED)
+ax2.set_ylabel("% of mcr-adjacent gaps"); ax2.set_title("Gaps of 500 bp or more")
+ax2.grid(axis="x", visible=False); ax2.set_ylim(0, max(_pc) * 1.35)
+save(fig, "fig22_noncoding_context.png", "non-coding space around mcr")
+
 P.close(); G.close()
 print("done")

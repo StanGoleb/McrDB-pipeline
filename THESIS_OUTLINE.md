@@ -270,6 +270,29 @@ częściej stoi ESBL.
 13 233 z 31 096 kontigów mcr (43%) ma transpozazę w promieniu 25 kb. Najczęstsze:
 IS5 (4 843), IS6/IS26 (4 552), IS3 (4 029), IS481 (1 378).
 
+### 4.7b Kontekst niekodujący
+`fig22`
+
+Opis pracy wymienia „neighboring genes **and non-coding sequences**", więc mierzymy też
+przestrzeń międzygenową. Kluczowa jest tu **kontrola wewnętrzna**: przerwy sąsiadujące
+z mcr porównujemy z pozostałymi przerwami **na tym samym kontigu**, dzięki czemu długość
+kontiga, gęstość genów i jakość adnotacji same się znoszą.
+
+| lokalizacja | przy mcr | gdzie indziej | stosunek |
+|---|---|---|---|
+| plazmid | 97 bp | 86 bp | 1,13× |
+| chromosom | 195 bp | 104 bp | **1,88×** |
+
+Na chromosomie mcr leży w niemal **dwukrotnie obszerniejszym** otoczeniu niekodującym
+niż przeciętny gen na tym samym kontigu, natomiast na plazmidzie efekt jest znikomy.
+Czyta się to spójnie z resztą pracy: na plazmidzie mcr jest elementem **zwartej kasety**
+upakowanej tak samo gęsto jak reszta replikonu, na chromosomie siedzi w luźniejszym,
+mniej zintegrowanym rejonie. Duże regiony niekodujące (≥500 bp) bezpośrednio przy mcr
+występują natomiast częściej na plazmidach (3,4% wobec 1,8%).
+
+Zastrzeżenie: przerwy liczymy z różnic współrzędnych CDS, więc wynik zależy od jakości
+adnotacji, a geny nachodzące na siebie są pomijane.
+
 ### 4.8 Konserwacja kontekstu — sedno tytułu
 `fig08` rozkład wielkości grup + figury clinkera per grupa
 
@@ -355,7 +378,7 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 | **Weryfikacja geNomad** białkami replikacyjnymi (obietnica z licencjatu) | **zrobione** (`fig20`, sekcja 3.6) |
 | Metadane **BioSample** (obietnica z licencjatu) | do zrobienia, wymaga pobierania z NCBI |
 | **Wyspy genomowe** (z notatek) | nieuruchomione, wymaga narzędzia na HPC |
-| Sieć podobieństwa kandydatów w stylu Gephi (z notatek) | klastry są, figury sieciowej brak |
-| Sekwencje **niekodujące** (z oficjalnego opisu) | do rozważenia |
+| Sieć podobieństwa kandydatów w stylu Gephi (z notatek) | **sprawdzone i odrzucone**: klastry są z definicji ≥80% odrębne, a ich wzajemna identyczność ma medianę 43%, więc sieć daje kłębek albo same izolowane węzły. `fig18` pokazuje tę strukturę czytelniej |
+| Sekwencje **niekodujące** (z oficjalnego opisu) | **zrobione** (`fig22`, sekcja 4.7b) |
 | **MetaGraph** | do rozważenia |
 | Kontekst niekodujący | do rozważenia |
