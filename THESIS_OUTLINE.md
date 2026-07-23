@@ -104,6 +104,43 @@ Ponadto licencjat operował na **identyczności nukleotydowej** (blastn, `-perc_
 `-qcov_hsp_perc 75`), a ta praca na **białkowej**, więc progów nie da się przenieść
 wprost między pracami.
 
+### 4.2b Czym są kandydaci: odzyskana pula progenitorowa
+`fig18` krajobraz klastrów kandydatów
+
+2 142 kandydatów poniżej progów **nie jest szumem**. Sklastrowane przy 80% identyczności
+tworzą **56 klastrów, w tym tylko 9 singletonów**, a cztery największe obejmują 78%
+wszystkich rekordów. Co więcej, klastry odtwarzają — niezależnie i wyłącznie z naszych
+danych — **znaną pulę progenitorową mcr**:
+
+| klaster(y) | n | najbliższa rodzina | organizm | odpowiada |
+|---|---|---|---|---|
+| 1 | 815 | mcr-7 (73–78%) | *Aeromonas veronii* | rezerwuar *Aeromonas* dla mcr-3/mcr-7 |
+| 2, 3, 10 | 652 | mcr-4 (65–84%) | *Shewanella* spp. | NMCR-1 z *Shewanella*, progenitor MCR-4 |
+| 4, 8 | 270 | mcr-6 (62–68%) | *Moraxella*, *Faucicola osloensis* | ICR-Mo z *Moraxella osloensis*, progenitor mcr-1/2/6 |
+| 6, 9 | 73 | mcr-3 (75–77%) | *Aeromonas caviae*, *A. enteropelogenes* | rezerwuar *Aeromonas* dla mcr-3 |
+| 7, 11 | 60 | mcr-8 (68–74%) | *Pectobacterium*, ***Kosakonia*** | NMCR-2 z *Kosakonia*, progenitor MCR-8 |
+
+To są dokładnie te progenitory, które literatura przypisuje poszczególnym rodzinom, a
+my dochodzimy do nich bez żadnej wiedzy uprzedniej, samym progiem i klastrowaniem. Jest
+to jednocześnie **niezależna walidacja całego podejścia** i mechanistyczne wyjaśnienie
+wyniku z 4.4: pula nieprzypisana jest chromosomalna, bo **jest rezerwuarem, a nie
+efektem mobilizacji**. Ogółem **93% kandydatów siedzi na chromosomie**, 6,5% na
+plazmidach, 0,4% w kontigach wirusowych.
+
+**Wyjątki są tym, co liczy się dla oceny ryzyka.** Trzy klastry (105 rekordów) są
+przeważnie plazmidowe:
+
+| n | najbliższa | identyczność | % plazmid | organizm |
+|---|---|---|---|---|
+| 47 | mcr-10 | **83,5–91,4%** | 77% | *Cronobacter turicensis*, *Buttiauxella* |
+| 40 | mcr-8 | 67,9–73,1% | 80% | *Pectobacterium* (patogen roślin) |
+| 18 | mcr-8 | 70,5–70,7% | 100% | *Atlantibacter hermannii* |
+
+Pierwszy z nich jest najmocniejszym pojedynczym kandydatem na **nowy, faktycznie
+zmobilizowany wariant mcr**: najwyższa identyczność do nazwanej rodziny w całym zbiorze
+kandydatów, a przy tym nośnik plazmidowy. To jest konkretny obiekt do oceny ryzyka,
+o którą prosi opis pracy.
+
 ### 4.3 Pokrewieństwo rodzin
 `fig03` family × family · `fig04` subfamily × subfamily
 
@@ -195,7 +232,8 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 | | status |
 |---|---|
 | **Progi podobieństwa** per rodzina + dowód, że globalny próg jest niemożliwy | **zrobione** (`fig17`, `family_thresholds.json`) |
-| Charakterystyka **2 142 kandydatów** poniżej progów: czy tworzą spójne nowe grupy | **do zrobienia — domknięcie celu 1** |
+| Charakterystyka **2 142 kandydatów**: klastry, progenitory, lokalizacja | **zrobione** (`fig18`, sekcja 4.2b) |
+| Kontekst genomowy trzech klastrów plazmidowych (co jeszcze wiozą, jakie IS) | naturalny następny krok |
 | Walidacja odtworzenia bazy z licencjatu | potrzebny Supplementary File 1 z licencjatu (tabela 6 307 rekordów z akcesjami) |
 | Analiza **T4SS / koniugacji** jako osobna figura | dane są, figura do dorobienia |
 | **MetaGraph** | do rozważenia |

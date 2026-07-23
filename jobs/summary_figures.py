@@ -329,5 +329,55 @@ if mxp.exists():
     ax.grid(axis="y", visible=False)
     save(fig, "fig17_family_thresholds.png", "per-family thresholds")
 
+# --- 18. landscape of the unannotated candidates ---------------------------
+# Candidates that fall below every family threshold, clustered at 80% identity.
+# Position on x is how close the cluster sits to a named family, y is how many
+# records it holds, and colour is whether those records sit on plasmids.
+import csv as _csv
+from collections import Counter as _C, defaultdict as _dd
+_cl = DATA / "candidate_clusters.tsv"
+_mt = DATA / "candidates_meta.tsv"
+if _cl.exists() and _mt.exists():
+    _mem = _dd(list)
+    for _line in open(_cl):
+        _r, _m = _line.rstrip("\n").split("\t"); _mem[_r].append(_m)
+    _meta = {r["mcrdb_id"]: r for r in _csv.DictReader(open(_mt), delimiter="\t")}
+    _loc = _dd(_C)
+    for _a, _c in q(G, """SELECT a.assembly_id, c.genomad_classification FROM contigs c
+          JOIN assemblies a ON a.assembly_id=c.assembly_id
+          WHERE c.has_mcr=1 AND c.genomad_classification IS NOT NULL"""):
+        _loc[_a][_c] += 1
+    pts = []
+    for _rep, _ms in _mem.items():
+        _rows = [_meta[m] for m in _ms if m in _meta]
+        if not _rows: continue
+        _pid = sum(float(r["pident"]) for r in _rows) / len(_rows)
+        _fam = _C(r["closest_family"] for r in _rows).most_common(1)[0][0]
+        _org = _C(" ".join(r["organism"].split()[:1]) for r in _rows if r["organism"]).most_common(1)
+        _lc = _C()
+        for r in _rows:
+            for k, v in _loc.get(r["assembly"], {}).items(): _lc[k] += v
+        _tot = sum(_lc.values())
+        _pf = _lc["plasmid"] / _tot if _tot else 0.0
+        pts.append((_pid, len(_ms), _pf, _fam, _org[0][0] if _org else "?"))
+    fig, ax = plt.subplots(figsize=(7.6, 4.8))
+    for x, n, pf, fam, org in pts:
+        col = C[5] if pf > 0.5 else C[0]
+        ax.scatter(x, n, s=18 + n * 0.28, color=col, alpha=0.75, edgecolor="white", linewidth=0.6, zorder=3)
+    for x, n, pf, fam, org in sorted(pts, key=lambda t: -t[1])[:8]:
+        if pf > 0.5 and n >= 15: continue          # labelled below as plasmid instead
+        ax.annotate(f"{org} ({fam})", (x, n), textcoords="offset points", xytext=(7, 5),
+                    fontsize=7.5, color=INK)
+    for x, n, pf, fam, org in pts:
+        if pf > 0.5 and n >= 15:
+            ax.annotate(f"{org} ({fam}) plasmid", (x, n), textcoords="offset points", xytext=(7, -11),
+                        fontsize=7.5, color=C[5])
+    ax.set_yscale("log"); ax.set_xlabel("mean % identity to the closest named mcr reference")
+    ax.set_ylabel("records in cluster (log)")
+    ax.set_title("The unannotated candidates are not noise: 2,142 records in 56 clusters\n"
+                 "blue = chromosomal, orange = mostly plasmid-borne")
+    ax.grid(axis="x", visible=False)
+    save(fig, "fig18_candidate_landscape.png", "candidate landscape")
+
 P.close(); G.close()
 print("done")
