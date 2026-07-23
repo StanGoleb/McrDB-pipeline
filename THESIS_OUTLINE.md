@@ -124,8 +124,8 @@ To są dokładnie te progenitory, które literatura przypisuje poszczególnym ro
 my dochodzimy do nich bez żadnej wiedzy uprzedniej, samym progiem i klastrowaniem. Jest
 to jednocześnie **niezależna walidacja całego podejścia** i mechanistyczne wyjaśnienie
 wyniku z 4.4: pula nieprzypisana jest chromosomalna, bo **jest rezerwuarem, a nie
-efektem mobilizacji**. Ogółem **93% kandydatów siedzi na chromosomie**, 6,5% na
-plazmidach, 0,4% w kontigach wirusowych.
+efektem mobilizacji**. Licząc na poziomie kontiga niosącego dane białko, **94,4%
+kandydatów siedzi na chromosomie**, 5,2% na plazmidach i 0,4% w kontigach wirusowych.
 
 **Wyjątki są tym, co liczy się dla oceny ryzyka**, ale wymagają ostrożności. Lokalizację
 liczymy **na poziomie kontiga niosącego dane białko** (`src_nucleotide_accession`),
