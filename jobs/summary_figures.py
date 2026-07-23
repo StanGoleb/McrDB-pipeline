@@ -379,46 +379,52 @@ if _cl.exists() and _mt.exists():
     ax.grid(axis="x", visible=False)
     save(fig, "fig18_candidate_landscape.png", "candidate landscape")
 
-# --- 19. how close the co-located resistance genes actually sit -------------
-# Sharing a contig is not the same as being co-mobilised. Distance separates the
-# two, and it separates plasmids from chromosomes very sharply.
+# --- 19. proximity, tested against a matched random null -------------------
+# Raw nearest-neighbour distances are NOT comparable between gene classes or
+# between plasmids and chromosomes: metal-resistance genes are 9.2x more numerous
+# than ARGs, and plasmid contigs are 6.8x shorter than chromosomal ones, so the
+# nearest gene is trivially closer in both cases. Each observed distance is
+# therefore shown against a null with the same gene count on the same contig.
+import random as _rnd
 from collections import defaultdict as _dd2
+_rnd.seed(1)
+_len = {r[0]: r[1] for r in q(G, "SELECT nuc_core,length FROM contigs WHERE has_mcr=1 AND length>0 AND nuc_core IS NOT NULL")}
+_cls2 = {r[0]: (r[1] or "?") for r in q(G, "SELECT nuc_core,genomad_classification FROM contigs WHERE has_mcr=1 AND nuc_core IS NOT NULL")}
 _per = _dd2(lambda: {"mcr": [], "arg": [], "mrg": []})
-_cls2 = {r[0]: (r[1] or "unclassified") for r in
-         q(G, "SELECT nuc_core,genomad_classification FROM contigs WHERE has_mcr=1 AND nuc_core IS NOT NULL")}
-for _nc, _im, _ia, _ir, _s, _e in q(G, """SELECT h.nuc_core,h.is_mcr,h.is_arg,h.is_mrg,h.hit_start,h.hit_end
-      FROM hits h WHERE h.hit_start IS NOT NULL
-      AND h.nuc_core IN (SELECT nuc_core FROM contigs WHERE has_mcr=1)"""):
-    _m = (_s + _e) // 2
-    _d = _per[_nc]
+for _nc, _im, _ia, _ir, _s, _e in q(G, """SELECT nuc_core,is_mcr,is_arg,is_mrg,hit_start,hit_end FROM hits
+      WHERE hit_start IS NOT NULL AND nuc_core IN (SELECT nuc_core FROM contigs WHERE has_mcr=1)"""):
+    _m = (_s + _e) // 2; _d = _per[_nc]
     if _im: _d["mcr"].append(_m)
     elif _ia: _d["arg"].append(_m)
     elif _ir: _d["mrg"].append(_m)
-_series = {}
-for _kind in ("arg", "mrg"):
-    _by = _dd2(list)
-    for _nc, _d in _per.items():
-        if not _d[_kind] or not _d["mcr"]: continue
-        _k = _cls2.get(_nc, "?")
-        for _m in _d["mcr"]:
-            _by[_k].append(min(abs(o - _m) for o in _d[_kind]))
-    for _k in ("plasmid", "chromosome"):
-        if _by.get(_k): _series[(_kind, _k)] = sorted(_by[_k])
-fig, ax = plt.subplots(figsize=(7.4, 4.4))
-_style = {("arg", "plasmid"): (C[5], "-", "ARG, plasmid"), ("arg", "chromosome"): (C[5], "--", "ARG, chromosome"),
-          ("mrg", "plasmid"): (C[4], "-", "metal, plasmid"), ("mrg", "chromosome"): (C[4], "--", "metal, chromosome")}
-for _k, _v in _series.items():
-    col, ls, lab = _style[_k]
-    xs = [max(d, 100) for d in _v]
-    ys = [100 * (i + 1) / len(_v) for i in range(len(_v))]
-    ax.plot(xs, ys, color=col, ls=ls, lw=1.8, label=f"{lab} (n={len(_v):,})")
-ax.set_xscale("log"); ax.axvline(10000, color=INK, lw=0.9, ls=":")
-ax.text(10800, 92, "10 kb", fontsize=8, color=INK)
-ax.set_xlabel("distance from the mcr gene to the nearest such gene (bp, log)")
-ax.set_ylabel("% of mcr genes")
-ax.set_title("Co-located is not co-mobilised: distance tells them apart")
-ax.legend(frameon=False, fontsize=8, loc="upper left"); ax.grid(axis="x", visible=False)
-save(fig, "fig19_resistance_proximity.png", "distance to nearest ARG/MRG")
+_bars = []
+for _kind, _klab in (("arg", "ARG"), ("mrg", "metal")):
+    for _loc in ("plasmid", "chromosome"):
+        _obs, _exp = [], []
+        for _nc, _d in _per.items():
+            if _cls2.get(_nc) != _loc or not _d[_kind] or not _d["mcr"]: continue
+            _L = _len.get(_nc)
+            if not _L or _L < 2000: continue
+            _n = len(_d[_kind])
+            for _m in _d["mcr"]:
+                _obs.append(min(abs(o - _m) for o in _d[_kind]))
+                _pts = [_rnd.randrange(_L) for _ in range(_n)]
+                _exp.append(min(abs(p - _m) for p in _pts))
+        if not _obs: continue
+        _obs.sort(); _exp.sort()
+        _bars.append((f"{_klab}\n{_loc}", _obs[len(_obs)//2], _exp[len(_exp)//2], len(_obs)))
+fig, ax = plt.subplots(figsize=(7.4, 4.2))
+_x = range(len(_bars)); _w = 0.36
+ax.bar([i - _w/2 for i in _x], [b[1] for b in _bars], _w, color=C[0], label="observed")
+ax.bar([i + _w/2 for i in _x], [b[2] for b in _bars], _w, color=NEUTRAL if False else GRID, label="random genes, same count and contig")
+for i, b in enumerate(_bars):
+    ax.text(i, max(b[1], b[2]) * 1.15, f"x{b[1]/max(b[2],1):.2f}", ha="center", fontsize=8.5, color=INK)
+ax.set_yscale("log"); ax.set_xticks(list(_x)); ax.set_xticklabels([b[0] for b in _bars], fontsize=8.5)
+ax.set_ylabel("median distance from mcr to the nearest gene (bp, log)")
+ax.set_title("Proximity does not survive a density check\n"
+             "raw distances differ, but so does the null: the ratios sit near 1")
+ax.legend(frameon=False, fontsize=8); ax.grid(axis="x", visible=False)
+save(fig, "fig19_resistance_proximity.png", "proximity vs matched null")
 
 # --- 20. checking the geNomad calls against plasmid replication proteins ----
 _rep = set(r[0] for r in q(G, """SELECT DISTINCT nuc_core FROM contig_cds WHERE

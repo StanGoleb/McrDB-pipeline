@@ -230,30 +230,39 @@ Po stronie metali dominuje **operon ter** (terC 5 019, terD, terA, terZ, terB),
 typowy dla IncHI2. Wniosek: mcr utrzymuje się na kasetach z innymi opornościami, więc
 presja selekcyjna nie musi pochodzić od kolistyny.
 
-**Samo współwystępowanie na kontigu jednak nic nie dowodzi**, i licencjat słusznie
-wskazał to jako brak: sąsiedztwo na kontigu o długości 4 Mb jest przypadkowe,
-sąsiedztwo w promieniu 10 kb oznacza współmobilizację. Dlatego liczymy **odległość**
-od każdego genu mcr do najbliższego ARG i najbliższego genu metalicznego (`fig19`):
+**Samo współwystępowanie na kontigu nic nie dowodzi**, i licencjat słusznie wskazał to
+jako brak. Policzyliśmy więc odległość od każdego genu mcr do najbliższego ARG
+i najbliższego genu metalicznego. **Wynik jest negatywny i tak trzeba go zaraportować.**
 
-| | mediana | w 10 kb |
-|---|---|---|
-| ARG, **plazmid** | 14 128 bp | 43,4% |
-| ARG, **chromosom** | **248 451 bp** | 5,4% |
-| metal, **plazmid** | **3 929 bp** | 67,3% |
-| metal, **chromosom** | 21 641 bp | 16,4% |
+Surowych odległości **nie wolno porównywać** ani między klasami genów, ani między
+plazmidem a chromosomem, bo obie osie są obciążone:
 
-Różnica plazmid–chromosom jest **17,6-krotna** dla ARG, co jest dokładnie oczekiwanym
-podpisem współmobilizacji: geny oporności jadą razem z mcr tylko wtedy, gdy jadą na
-plazmidzie. **Geny metaliczne leżą jeszcze bliżej niż ARG** (mediana 3,9 kb wobec
-14,1 kb), co istotnie wzmacnia argument o koselekcji metalami.
+- genów metalicznych jest na kontigach mcr **9,2× więcej** niż ARG (270 935 wobec
+  29 460), więc najbliższy gen metaliczny jest bliżej **trywialnie**, z samej gęstości;
+- kontigi plazmidowe są **6,8× krótsze** od chromosomowych (mediana 12 033 wobec
+  81 774 bp), więc na plazmidzie wszystko jest bliżej, niezależnie od biologii.
 
-Najciekawsze jest to, że ranking sąsiadów **zmienia się** względem rankingu
-współwystępowania. Najbliższymi sąsiadami mcr w promieniu 10 kb są **blaCTX-M-9 (367),
-aph(6)-Id (245), kolejny gen mcr (180), bleO (166) i blaTEM-1 (73)** — natomiast
-`sul1` i `qacEΔ1`, które dominowały w zestawieniu współwystępowania, **nie są
-sąsiadami bezpośrednimi**: leżą gdzie indziej na tym samym plazmidzie. Innymi słowy,
-integron klasy 1 jest częstym współpasażerem, ale to ESBL `blaCTX-M-9` jedzie z mcr
-w tej samej kasecie.
+Po zestawieniu z modelem losowym o **tej samej liczbie genów na tym samym kontigu**
+(`fig19`) stosunki obserwacja/losowo wynoszą 1,68 (ARG, plazmid), 0,87 (ARG, chromosom),
+0,82 (metale, plazmid) i 1,97 (metale, chromosom). Wszystkie leżą blisko jedności.
+Co więcej, sama różnica plazmid–chromosom dla ARG, która surowo wynosi 17,6×, pod
+modelem losowym wynosi **34×**, czyli obserwowany kontrast jest **słabszy** niż
+oczekiwany z samej długości kontiga.
+
+**Wniosek: nie ma dowodu, że geny oporności skupiają się wokół mcr ponad to, co
+tłumaczy długość kontiga i gęstość genów.** Argument o koselekcji musi się więc opierać
+na **współwystępowaniu** (które geny w ogóle podróżują razem), a nie na sąsiedztwie.
+Zastrzeżenie do zastrzeżenia: model losowy rozrzuca geny równomiernie, a w realnych
+genomach geny są skupione, więc te liczby należy czytać jako „proste wyjaśnienie
+wystarcza", a nie jako „geny oporności unikają mcr".
+
+Jedna obserwacja to jednak przeżywa, bo jest porównaniem wewnątrz klasy i warunkowym.
+**Ranking bezpośrednich sąsiadów różni się od rankingu współwystępowania.** Najbliżej
+mcr w promieniu 10 kb stoją **blaCTX-M-9 (367), aph(6)-Id (245), kolejny gen mcr (180),
+bleO (166) i blaTEM-1 (73)**, natomiast `sul1` i `qacEΔ1`, które dominują w zestawieniu
+współwystępowania, **sąsiadami nie są** — leżą gdzie indziej na tym samym replikonie.
+Integron klasy 1 jest więc częstym współpasażerem, ale w bezpośrednim sąsiedztwie mcr
+częściej stoi ESBL.
 
 ### 4.7 Elementy mobilne w otoczeniu
 `fig15`
