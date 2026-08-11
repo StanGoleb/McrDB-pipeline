@@ -320,6 +320,29 @@ konserwowany, a warianty różnią się **którym elementem IS** są oflankowane
 największej grupy: konserwowane `mcr-9 + wbuC` z wymiennym IS3 / IS5 / IS5-IS1182 /
 IS26.
 
+### 4.8b Wzbogacenie metadanych z BioSample
+`fig24`
+
+Licencjat wskazywał pobranie pełnych rekordów **BioSample** jako pracę do wykonania.
+Zrobione: dla wszystkich 19 321 assembly pobrano atrybuty BioSample przez NCBI
+`datasets`. Pokrycie jest wysokie: **host 18 393, geografia 19 042, data zbioru
+19 001**, a przede wszystkim pojawiają się pola, których wcześniej **w ogóle nie
+mieliśmy**:
+
+- **`lat_lon` dla 10 867 assembly** — współrzędne punktowe, umożliwiające mapę
+  o rozdzielczości pojedynczej próbki zamiast choropletu krajowego;
+- **`host_disease` dla 6 700 assembly** — konkretna jednostka chorobowa.
+
+To rozbija zgrubny pięciopodział środowisk z licencjatu na realną szczegółowość
+kliniczną (`fig24`). Miejsca izolacji to **kał/stolec (3 511), mocz (953), krew (768),
+drogi oddechowe (424)**, a jednostki chorobowe to **biegunka (342), ZUM (142),
+bakteriemia (89), salmonelloza (62)** oraz, co ważne, próbki od nosicieli **zdrowych
+(74) i bezobjawowych (68)**. Ten poziom szczegółu pozwala odróżnić mcr z aktywnego
+zakażenia od nosicielstwa, czego pięć zgrubnych grup nie umożliwiało.
+
+Zastrzeżenie: pola BioSample są deponowane swobodnym tekstem, więc wymagają normalizacji
+(np. „feces"/„stool"/„fecal" scalono ręcznie), a część wpisów to `missing`/`N/A`.
+
 ### 4.9 Dynamika czasowa
 `fig05` lata zbioru · `fig14` lata wg rodziny
 
@@ -393,7 +416,7 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 | Analiza **T4SS / koniugacji** wg replikonu | **zrobione** (`fig21`, sekcja 4.5) |
 | **Odległość** mcr do najbliższego ARG/MRG (obietnica z licencjatu) | **zrobione** (`fig19`, sekcja 4.6) |
 | **Weryfikacja geNomad** białkami replikacyjnymi (obietnica z licencjatu) | **zrobione** (`fig20`, sekcja 3.6) |
-| Metadane **BioSample** (obietnica z licencjatu) | do zrobienia, wymaga pobierania z NCBI |
+| Metadane **BioSample** (obietnica z licencjatu) | **zrobione** (`fig24`, sekcja 4.8b): 19 321 assembly, w tym lat_lon i host_disease |
 | **Taksonomia gospodarzy** (rozdział 5.5 licencjatu) | **zrobione** (`fig23`, sekcja 4.1b) |
 | **Wyspy genomowe** (z notatek) | sprawdzone: brak narzędzia na hpc2 (jest tylko genomad/bakta), wymaga instalacji IslandPath/DIMOB w osobnej sesji |
 | Sieć podobieństwa kandydatów w stylu Gephi (z notatek) | **sprawdzone i odrzucone**: klastry są z definicji ≥80% odrębne, a ich wzajemna identyczność ma medianę 43%, więc sieć daje kłębek albo same izolowane węzły. `fig18` pokazuje tę strukturę czytelniej |

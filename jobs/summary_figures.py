@@ -539,5 +539,56 @@ ax.set_title(f"Bacterial hosts of mcr across {len(_gen)} genera\n"
              f"{100*_res_n/_tot:.0f}% sit in environmental reservoir genera, the same lineages as the progenitor pool")
 save(fig, "fig23_host_taxonomy.png", "host taxonomy")
 
+# --- 24. clinical granularity from BioSample -------------------------------
+# BioSample attributes fetched for every assembly (the metadata enrichment the
+# earlier thesis left as future work) resolve the coarse five-way environment
+# into real anatomical sites and named diseases.
+_bs = DATA / "biosample.jsonl"
+if _bs.exists():
+    import json as _js
+    from collections import Counter as _Cb
+    _iso, _dis = _Cb(), _Cb()
+    _SITE = {
+        "feces": "faeces / stool", "faeces": "faeces / stool", "stool": "faeces / stool",
+        "rectal swab": "faeces / stool", "fecal": "faeces / stool",
+        "urine": "urine", "blood": "blood", "sputum": "respiratory", "throat": "respiratory",
+        "wound": "wound", "food": "food", "water": "water / environment",
+        "soil": "water / environment", "sewage": "wastewater", "wastewater": "wastewater",
+    }
+    def _norm(v):
+        v = str(v).strip().lower()
+        for k, g in _SITE.items():
+            if k in v: return g
+        return None
+    _bad = {"missing", "not applicable", "not collected", "na", "n/a", "unknown", "not provided", "-", "not available"}
+    for _l in open(_bs):
+        _l = _l.strip()
+        if not _l: continue
+        try: _d = _js.loads(_l)
+        except: continue
+        _a = {x.get("name"): x.get("value") for x in ((_d.get("assembly_info") or {}).get("biosample") or {}).get("attributes", [])}
+        _g = _norm(_a.get("isolation_source", ""))
+        if _g: _iso[_g] += 1
+        _hd = str(_a.get("host_disease", "")).strip().lower()
+        if _hd and _hd not in _bad: _dis[_hd] += 1
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.2), gridspec_kw={"width_ratios": [1, 1]})
+    _si = _iso.most_common(8)[::-1]
+    ax.barh([k for k, _ in _si], [v for _, v in _si], color=C[0], height=0.7)
+    for i, (k, v) in enumerate(_si):
+        ax.text(v + _si[-1][1] * 0.02, i, f"{v:,}", va="center", fontsize=8, color=MUTED)
+    ax.set_title("Anatomical / environmental source"); ax.set_xlabel("assemblies")
+    ax.margins(x=0.14); ax.grid(axis="y", visible=False)
+    # merge case-variant diseases
+    _dm = _Cb()
+    for k, v in _dis.items(): _dm[k.replace("infection", "infection").capitalize()] += v
+    _dd = _dm.most_common(8)[::-1]
+    ax2.barh([k[:26] for k, _ in _dd], [v for _, v in _dd], color=C[5], height=0.7)
+    for i, (k, v) in enumerate(_dd):
+        ax2.text(v + _dd[-1][1] * 0.02, i, f"{v:,}", va="center", fontsize=8, color=MUTED)
+    ax2.set_title("Reported host disease"); ax2.set_xlabel("assemblies")
+    ax2.margins(x=0.16); ax2.grid(axis="y", visible=False)
+    fig.suptitle("What BioSample adds: clinical detail beyond the five-way environment split", fontsize=11)
+    save(fig, "fig24_biosample_clinical.png", "biosample clinical granularity")
+
 P.close(); G.close()
 print("done")
