@@ -512,5 +512,32 @@ ax2.set_ylabel("% of mcr-adjacent gaps"); ax2.set_title("Gaps of 500 bp or more"
 ax2.grid(axis="x", visible=False); ax2.set_ylim(0, max(_pc) * 1.35)
 save(fig, "fig22_noncoding_context.png", "non-coding space around mcr")
 
+# --- 23. bacterial host taxonomy -------------------------------------------
+# The earlier thesis devoted a section to hosts; here it is over the full set,
+# split into clinical Enterobacteriaceae and the environmental reservoir genera
+# that turned out to be the progenitor pool.
+from collections import Counter as _Cg
+_RES = {"Aeromonas", "Shewanella", "Moraxella", "Faucicola", "Pectobacterium", "Kosakonia", "Buttiauxella"}
+_gen = _Cg()
+for (_o,) in q(P, "SELECT src_organism FROM proteins WHERE src_organism IS NOT NULL AND src_organism!=''"):
+    _g = _o.split()[0] if _o.split() else "?"
+    _gen[_g] += 1
+_tot = sum(_gen.values())
+_top = _gen.most_common(12)[::-1]
+fig, ax = plt.subplots(figsize=(7.2, 4.6))
+_cols = [C[1] if g in _RES else C[0] for g, _ in _top]
+ax.barh([g for g, _ in _top], [c for _, c in _top], color=_cols, height=0.72)
+for i, (g, c) in enumerate(_top):
+    ax.text(c + _top[-1][1] * 0.006 + 60, i, f"{c:,} ({100*c/_tot:.1f}%)", va="center", fontsize=8, color=MUTED)
+ax.set_xlabel("protein records"); ax.margins(x=0.16); ax.grid(axis="y", visible=False)
+from matplotlib.patches import Patch as _P
+ax.legend(handles=[_P(color=C[0], label="Enterobacteriaceae (mostly clinical)"),
+                   _P(color=C[1], label="environmental reservoir genera")],
+          frameon=False, fontsize=8, loc="lower right")
+_res_n = sum(c for g, c in _gen.items() if g in _RES)
+ax.set_title(f"Bacterial hosts of mcr across {len(_gen)} genera\n"
+             f"{100*_res_n/_tot:.0f}% sit in environmental reservoir genera, the same lineages as the progenitor pool")
+save(fig, "fig23_host_taxonomy.png", "host taxonomy")
+
 P.close(); G.close()
 print("done")

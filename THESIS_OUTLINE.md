@@ -71,6 +71,23 @@ konkretne figury z `docs/figures/` i liczby z `SUMMARY.md`.
 (10 010). Próbkowanie skrajnie nierówne: Chiny 8 017, USA 5 701. **To trzeba od razu
 nazwać obciążeniem wysiłku sekwencyjnego**, żeby nie czytać go jako biologii.
 
+### 4.1b Taksonomia gospodarzy
+`fig23`
+
+Licencjat poświęcał gospodarzom osobny rozdział, więc odtwarzamy go na pełnym zbiorze,
+z jednym istotnym przesunięciem. mcr rozkłada się na **68 rodzajach bakterii**, ale jest
+skupiony: *Escherichia* (41,2%), *Salmonella* (17,6%), *Enterobacter* (15,6%),
+*Klebsiella* (5,1%) i inne Enterobacteriaceae dają łącznie **84,4%**, czyli rodziny
+o największym znaczeniu klinicznym.
+
+Nowość wobec licencjatu: **udział rodzajów środowiskowych wyraźnie wzrósł**, bo zbiór
+zawiera teraz kandydatów nieadnotowanych. *Aeromonas* skoczyło z wartości marginalnej do
+**11,1% (3 292 rekordy)**, a razem z *Shewanella* (2,4%) i *Moraxella* (0,8%) rodzaje
+rezerwuarowe stanowią **15,6%** zbioru. To nie jest osobny wynik, tylko widok z 4.2b od
+strony gospodarza: te same linie, które klastrowanie sekwencji wskazało jako pulę
+progenitorową, tu pojawiają się jako rezerwuar taksonomiczny. Dwie niezależne analizy
+zbiegają się na tym samym wniosku.
+
 ### 4.2 Klasyfikacja i progi podobieństwa; kandydaci nieadnotowani
 `fig16` rozkład identyczności · `fig17` progi per rodzina
 
@@ -377,7 +394,8 @@ otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).
 | **Odległość** mcr do najbliższego ARG/MRG (obietnica z licencjatu) | **zrobione** (`fig19`, sekcja 4.6) |
 | **Weryfikacja geNomad** białkami replikacyjnymi (obietnica z licencjatu) | **zrobione** (`fig20`, sekcja 3.6) |
 | Metadane **BioSample** (obietnica z licencjatu) | do zrobienia, wymaga pobierania z NCBI |
-| **Wyspy genomowe** (z notatek) | nieuruchomione, wymaga narzędzia na HPC |
+| **Taksonomia gospodarzy** (rozdział 5.5 licencjatu) | **zrobione** (`fig23`, sekcja 4.1b) |
+| **Wyspy genomowe** (z notatek) | sprawdzone: brak narzędzia na hpc2 (jest tylko genomad/bakta), wymaga instalacji IslandPath/DIMOB w osobnej sesji |
 | Sieć podobieństwa kandydatów w stylu Gephi (z notatek) | **sprawdzone i odrzucone**: klastry są z definicji ≥80% odrębne, a ich wzajemna identyczność ma medianę 43%, więc sieć daje kłębek albo same izolowane węzły. `fig18` pokazuje tę strukturę czytelniej |
 | Sekwencje **niekodujące** (z oficjalnego opisu) | **zrobione** (`fig22`, sekcja 4.7b) |
 | **MetaGraph** | do rozważenia |
