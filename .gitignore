@@ -24,3 +24,4 @@ __pycache__/
 # duze pobrane metadane BioSample (poza repo)
 data/results/biosample/
 data_assembly_accessions.txt
+data/world.geojson

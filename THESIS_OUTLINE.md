@@ -373,6 +373,28 @@ przesunął się na fermy, udział zwierzęcy rośnie niezależnie od biologii. 
 napisać wprost, bo w literaturze cytowanej w licencjacie ten sam typ liczby bywa
 interpretowany jako spadek występowania.
 
+### 4.9b Rozprzestrzenianie czasoprzestrzenne
+`fig25`
+
+To jest wynik, którego licencjat nie mógł osiągnąć, bo miał tylko rozdzielczość krajową.
+Współrzędne `lat_lon` z BioSample połączone z rokiem zbioru i rodziną dają **mapę
+o rozdzielczości pojedynczej próbki**, pokazaną w oknach czasowych, więc widać ruch
+linii, a nie statyczną chmurę. Na przykładzie mcr-1 (6 161 rekordów ma komplet
+współrzędna+rok+rodzina):
+
+- **2010–2015 (n=930)**: skupienie w Chinach i Azji Południowo-Wschodniej oraz w Europie;
+- **2016–2018 (n=1 588)**: wejście do Ameryki Południowej (wyraźny klaster Argentyna/Chile),
+  Afryki i szerzej do Ameryki Północnej;
+- **2019–2023 (n=888)**: utrzymany zasięg globalny.
+
+Ta sama metoda działa dla dowolnej rodziny lub **podwariantu** (wystarczy zmienić filtr),
+więc w pracy można prześledzić konkretną linię, np. porównać ekspansję mcr-1.1 z rzadszym
+podwariantem. Punkt-mapa jest też naturalnym elementem aplikacji.
+
+Zastrzeżenie: współrzędne ma 5 233 assembly, więc mapa pokazuje **próbkowaną** część
+zbioru; dziedziczy też obciążenie próbkowania z 4.1 (gęstość punktów to gęstość badań,
+nie występowania).
+
 ### 4.10 Zasób: baza i aplikacja
 Tabela białek z filtrami i wyszukiwaniem, widok genomu z mapą genów, porównanie
 otoczeń, wyszukiwanie sekwencji MMseqs2, pobieranie (SQLite, CSV, FASTA).

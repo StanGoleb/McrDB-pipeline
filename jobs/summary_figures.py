@@ -590,5 +590,56 @@ if _bs.exists():
     fig.suptitle("What BioSample adds: clinical detail beyond the five-way environment split", fontsize=11)
     save(fig, "fig24_biosample_clinical.png", "biosample clinical granularity")
 
+# --- 25. spatiotemporal spread of mcr-1 -------------------------------------
+# lat_lon from BioSample joined to collection year and family: the sample-level
+# map the earlier country choropleth could not produce, split into time windows
+# so the spread of a lineage is visible rather than a single static cloud.
+_wj = DATA / "world.geojson"
+_bs2 = DATA / "biosample.jsonl"
+if _wj.exists() and _bs2.exists():
+    import json as _j2, re as _re2
+    from matplotlib.colors import Normalize as _Nm
+    def _pll(v):
+        if not v: return None
+        m = _re2.match(r"([\d.]+)\s*([NS])\s+([\d.]+)\s*([EW])", str(v).strip())
+        if not m: return None
+        return (float(m.group(1)) * (1 if m.group(2) == "N" else -1),
+                float(m.group(3)) * (1 if m.group(4) == "E" else -1))
+    _ll = {}
+    for _l in open(_bs2):
+        _l = _l.strip()
+        if not _l: continue
+        try: _d = _j2.loads(_l)
+        except: continue
+        _acc = _d.get("accession")
+        _a = {x.get("name"): x.get("value") for x in ((_d.get("assembly_info") or {}).get("biosample") or {}).get("attributes", [])}
+        _pp = _pll(_a.get("lat_lon"))
+        if _acc and _pp: _ll[_acc] = _pp
+    _FAM = "mcr-1"
+    _pts = []
+    for _asm, _yr in q(P, """SELECT src_assembly_accession, mcrdb_collection_year FROM proteins
+          WHERE src_mcr_family=? AND src_assembly_accession IS NOT NULL
+          AND mcrdb_collection_year BETWEEN 2010 AND 2023""", _FAM):
+        if _asm in _ll: _pts.append((_ll[_asm][1], _ll[_asm][0], _yr))  # lon, lat, year
+    _world = _j2.loads(_wj.read_text())
+    _wins = [(2010, 2015), (2016, 2018), (2019, 2023)]
+    fig, axes = plt.subplots(1, 3, figsize=(12.2, 3.3))
+    for _ax, (_a0, _a1) in zip(axes, _wins):
+        for _ft in _world["features"]:
+            _geom = _ft["geometry"]; _polys = _geom["coordinates"] if _geom["type"] == "MultiPolygon" else [_geom["coordinates"]]
+            for _poly in _polys:
+                _ring = _poly[0]
+                _ax.plot([c[0] for c in _ring], [c[1] for c in _ring], color=GRID, lw=0.3, zorder=1)
+        _sub = [(x, y) for x, y, yr in _pts if _a0 <= yr <= _a1]
+        if _sub:
+            _ax.scatter([p[0] for p in _sub], [p[1] for p in _sub], s=10, color=C[5],
+                        alpha=0.55, edgecolor="none", zorder=3)
+        _ax.set_title(f"{_a0}\u2013{_a1}  (n={len(_sub):,})", fontsize=10)
+        _ax.set_xlim(-170, 185); _ax.set_ylim(-58, 84)
+        _ax.set_xticks([]); _ax.set_yticks([]); _ax.grid(False)
+        for _sp in _ax.spines.values(): _sp.set_visible(False)
+    fig.suptitle(f"Spatiotemporal spread of {_FAM}: every point is one sampled genome (BioSample lat/lon)", fontsize=11)
+    save(fig, "fig25_spread_mcr1.png", "spatiotemporal spread of mcr-1")
+
 P.close(); G.close()
 print("done")
