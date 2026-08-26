@@ -25,3 +25,4 @@ __pycache__/
 data/results/biosample/
 data_assembly_accessions.txt
 data/world.geojson
+*.bak
