@@ -7,9 +7,15 @@
 #SBATCH -e logs/vcontact_%j.err
 
 source config.sh && source "$CONDA_SH"
-conda activate vcontact2
 set -e
 VD="$MGR_ROOT/data/results/vcontact"
+
+# Subset the geNomad virus proteins to the mcr virus contigs and write the
+# gene-to-genome mapping vConTACT2 needs.
+conda activate mgr
+python3 jobs/vcontact_prep.py
+
+conda activate vcontact2
 rm -rf "$VD/out"
 vcontact2 --raw-proteins "$VD/mcr_virus_proteins.faa" \
   --proteins-fp "$VD/gene2genome.csv" \

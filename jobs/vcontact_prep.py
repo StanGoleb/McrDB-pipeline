@@ -16,8 +16,19 @@ FAA = ROOT / "data" / "results" / "genomad" / "nuccore_contigs_summary" / "nucco
 OUT = ROOT / "data" / "results" / "vcontact"
 OUT.mkdir(parents=True, exist_ok=True)
 
-wanted = {ln.strip() for ln in open(CONTIGS) if ln.strip()}
-print(f"mcr-virus contigs: {len(wanted)}", file=sys.stderr, flush=True)
+def bare(acc):
+    """Accession without its version suffix.
+
+    The contig list and the geNomad protein file do not always carry the same
+    version of the same record, and matching the two verbatim silently dropped
+    41 of 259 contigs - they were present all along, filed as .1 against .2.
+    """
+    return acc.rsplit(".", 1)[0] if "." in acc else acc
+
+wanted_raw = {ln.strip() for ln in open(CONTIGS) if ln.strip()}
+wanted = {bare(a) for a in wanted_raw}
+print(f"mcr-virus contigs: {len(wanted_raw)} ({len(wanted)} distinct accessions)",
+      file=sys.stderr, flush=True)
 
 kept = 0
 keep = False
@@ -26,7 +37,7 @@ with open(FAA) as fh, open(OUT / "mcr_virus_proteins.faa", "w") as out:
     for line in fh:
         if line.startswith(">"):
             pid = line[1:].split()[0]              # e.g. DAOJNX010000182.1_1
-            contig = pid.rsplit("_", 1)[0]         # e.g. DAOJNX010000182.1
+            contig = bare(pid.rsplit("_", 1)[0])   # e.g. DAOJNX010000182
             keep = contig in wanted
             if keep:
                 out.write(">" + pid + "\n")        # drop the prodigal comment
