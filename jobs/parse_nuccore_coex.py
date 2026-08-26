@@ -25,14 +25,19 @@ fna_out = OUT_DIR / "nuccore_contigs.fna"
 fna = open(fna_out, "w")
 
 log(f"[INIT] Parsowanie plików GenBank z {GB_DIR}")
-gb_files = list(GB_DIR.rglob("*.gb"))
+gb_files = sorted(GB_DIR.rglob("*.gb")) + sorted(GB_DIR.rglob("*.gb.gz"))
 log(f"[INFO] Znaleziono {len(gb_files):,} plików")
 
 skipped_seq_count = 0
 
 for i, gb_path in enumerate(gb_files, 1):
     try:
-        gb_record = SeqIO.read(gb_path, "genbank")
+        if gb_path.suffix == ".gz":
+            import gzip as _gz
+            with _gz.open(gb_path, "rt") as _fh:
+                gb_record = SeqIO.read(_fh, "genbank")
+        else:
+            gb_record = SeqIO.read(gb_path, "genbank")
     except Exception as e:
         log(f"[WARN] {gb_path.name} - nie udało się sparsować: {e}")
         continue
