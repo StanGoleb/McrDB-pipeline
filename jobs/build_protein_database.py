@@ -209,8 +209,25 @@ def load_ipg(path: Path) -> pd.DataFrame:
         print(f"[INFO] Reading IPG CSV: {path}")
         return pd.read_csv(path, dtype=str)
 
-def load_hand_annotated_env(path: Optional[Path]) -> Dict[str, Optional[str]]:
-    """Load protein_accession -> annotated_environment from hand-annotated CSV."""
+def load_hand_annotated_env(path: Optional[Path]) -> Dict[tuple, Optional[str]]:
+    """Load (protein_accession, nucleotide_accession) -> annotated_environment.
+
+    The key has to be the pair. A protein accession on its own is not unique
+    here: the same protein reaches several nucleotide records through the
+    Identical Protein Group report, and each of those is a separate isolate from
+    a separate sample. Those isolates legitimately come from different
+    environments, and recording that is the whole point of the annotation - the
+    same accession appearing as clinical in one sample and as wastewater in
+    another is correct data, not a contradiction.
+
+    Keying on the accession alone collapses them, last row winning, and throws
+    that away: 366 accessions span more than one environment across 9,883 rows,
+    28% of the file. The pair is unique for every one of the 35,519 rows and
+    keeps each isolate's own annotation.
+
+    protein_id would also be unique, but it is a fresh UUID on each build and so
+    cannot be matched against a file exported from an earlier one.
+    """
     if path is None:
         return {}
     p = Path(path)
@@ -218,17 +235,19 @@ def load_hand_annotated_env(path: Optional[Path]) -> Dict[str, Optional[str]]:
         print(f"[WARN] hand_annotated file not found: {p} — annotated_environment will be NULL")
         return {}
     try:
-        df = pd.read_csv(p, dtype=str, usecols=["protein_accession", "annotated_environment"])
+        df = pd.read_csv(p, dtype=str, usecols=["protein_accession", "nucleotide_accession",
+                                                "annotated_environment"])
     except Exception as e:
         print(f"[WARN] Failed reading hand_annotated {p}: {e}")
         return {}
-    out: Dict[str, Optional[str]] = {}
+    out: Dict[tuple, Optional[str]] = {}
     for _, r in df.iterrows():
         acc = str(r["protein_accession"]).strip() if pd.notna(r["protein_accession"]) else None
+        nuc = str(r["nucleotide_accession"]).strip() if pd.notna(r["nucleotide_accession"]) else None
         env = str(r["annotated_environment"]).strip() if pd.notna(r["annotated_environment"]) else None
-        if acc:
-            out[acc] = env if env else None
-    print(f"[INFO] Loaded annotated_environment for {sum(v is not None for v in out.values())} / {len(out)} proteins")
+        if acc and nuc:
+            out[(acc, nuc)] = env if env else None
+    print(f"[INFO] Loaded annotated_environment for {sum(v is not None for v in out.values())} / {len(out)} records")
     return out
 
 def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], genomad_path: Optional[Path], hand_annotated_path: Optional[Path] = None):
@@ -334,7 +353,7 @@ def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], ge
             "query_sequence": query_seq,
 
             # --- manual environment annotation ---
-            "annotated_environment": annot_env_map.get(protein_acc),
+            "annotated_environment": annot_env_map.get((protein_acc, nucleotide)),
         })
 
     df = pd.DataFrame(rows)
@@ -364,6 +383,6 @@ if __name__ == "__main__":
     ap.add_argument("--out", required=True, type=Path, help="Output proteins.parquet")
     ap.add_argument("--fasta", required=False, type=Path, help="FASTA file or directory with FASTA files (optional).")
     ap.add_argument("--genomad", required=False, type=Path, help="Optional Genomad TSV: seq_name,chromosome_score,plasmid_score,virus_score")
-    ap.add_argument("--hand_annotated", required=False, type=Path, default=None, help="CSV with protein_accession,annotated_environment columns (optional).")
+    ap.add_argument("--hand_annotated", required=False, type=Path, default=None, help="CSV with protein_accession,nucleotide_accession,annotated_environment columns (optional).")
     args = ap.parse_args()
     main(args.ipg, args.gbdir, args.out, args.fasta, args.genomad, args.hand_annotated)
