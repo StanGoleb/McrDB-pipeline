@@ -26,3 +26,9 @@ data/results/biosample/
 data_assembly_accessions.txt
 data/world.geojson
 *.bak
+
+# the thesis write-up lives with the thesis, not in the pipeline repo
+SUMMARY.md
+SUMMARY.pl.md
+THESIS_OUTLINE.md
+METHODS_NEIGHBOURHOOD.md
