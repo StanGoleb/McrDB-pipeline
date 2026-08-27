@@ -17,7 +17,7 @@ REPS = ROOT / "data" / "results" / "neighborhoods" / "neighborhood_group_reps.ts
 CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm.parquet"
 GBROOTS = [ROOT / "data" / "nuccore" / "gb", ROOT / "data" / "nuccore" / "gb_patch", ROOT / "data" / "nuccore" / "gb_coex"]
 OUT = ROOT / "data" / "results" / "clinker_groups"
-WINDOW = 7000
+WINDOW = int(os.environ.get("FLANK_BP", "10000"))
 TOP = int(os.environ.get("CLINKER_TOP_GROUPS", "150"))
 
 reps = pd.read_csv(REPS, sep="\t")

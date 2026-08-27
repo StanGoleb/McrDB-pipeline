@@ -20,7 +20,7 @@ GBROOTS = [ROOT / "data" / "nuccore" / "gb",
            ROOT / "data" / "nuccore" / "gb_coex",
            ROOT / "data" / "nuccore" / "gb_patch"]
 OUTDIR = ND / "clinker_gb"
-WINDOW = 7000
+WINDOW = int(os.environ.get("FLANK_BP", "10000"))
 TOP = int(os.environ.get("CLINKER_TOP", "18"))
 
 

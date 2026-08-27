@@ -24,7 +24,7 @@ ND = ROOT / "data/results/neighborhoods"
 CDS = ROOT / "data/assemblies/parsed/cds_features_annotated_with_asm.parquet"
 GBROOTS = [ROOT / "data/nuccore/gb", ROOT / "data/nuccore/gb_patch", ROOT / "data/nuccore/gb_coex"]
 OUT = ROOT / "data/results/clinker_groups_full"
-WINDOW = int(os.environ.get("CLINKER_WINDOW", "7000"))
+WINDOW = int(os.environ.get("FLANK_BP", "10000"))
 MIN_VARIANTS = int(os.environ.get("FULL_MIN_VARIANTS", "31"))
 
 

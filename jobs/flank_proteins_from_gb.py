@@ -19,7 +19,7 @@ CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm
 GBROOTS = [ROOT / "data" / "nuccore" / "gb", ROOT / "data" / "nuccore" / "gb_patch", ROOT / "data" / "nuccore" / "gb_coex"]
 OUT = ROOT / "data" / "results" / "neighborhoods" / "flankseq"
 OUT.mkdir(parents=True, exist_ok=True)
-WINDOW = 7000
+WINDOW = int(os.environ.get("FLANK_BP", "10000"))
 
 # per mcr contig: assembly + the set of mcr protein_ids (to locate the mcr in gb)
 df = pd.read_parquet(CDS, columns=["nuc_core", "protein_id", "is_mcr_product", "assembly_accession"])

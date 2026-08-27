@@ -23,3 +23,11 @@ export NCBI_API_KEY EDIRECT_EMAIL
 # --- external reference databases / tool paths (override in .env) ---
 export NR_DB AMRFINDER_DB METGENEDB_DB MOBSUITE_DB EGGNOG_DB GENOMAD_DB METHMM_DB
 export TNCOMP_FINDER BLAST_BIN
+
+# How far either side of an mcr gene counts as its neighbourhood. One value for
+# the whole pipeline: the flank extraction, the orthologue clustering and the
+# clinker slices all read it, so the locus means the same thing at every step.
+# 10 kb comfortably contains the composite transposon that carries mcr-1
+# (ISApl1-mcr-1-pap2-ISApl1, about 2.6 kb) plus the context around it, and gives
+# a median of ten flanking genes per locus.
+export FLANK_BP=${FLANK_BP:-10000}

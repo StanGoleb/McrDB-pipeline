@@ -17,7 +17,7 @@ CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm
 FAA = ROOT / "data" / "assemblies" / "parsed_coex" / "nuccore_proteins.faa"
 OUT = ROOT / "data" / "results" / "neighborhoods"
 OUT.mkdir(parents=True, exist_ok=True)
-FLANK = 5000
+FLANK = int(os.environ.get("FLANK_BP", "10000"))
 
 
 def fam(gene, product):

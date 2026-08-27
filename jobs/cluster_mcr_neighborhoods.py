@@ -20,7 +20,7 @@ ROOT = Path(os.environ["MGR_ROOT"])
 CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm.parquet"
 OUTDIR = ROOT / "data" / "results" / "neighborhoods"
 OUTDIR.mkdir(parents=True, exist_ok=True)
-FLANK = 5000
+FLANK = int(os.environ.get("FLANK_BP", "10000"))
 
 
 def norm(p):

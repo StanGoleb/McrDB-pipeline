@@ -39,7 +39,7 @@ ANNOTATED_CDS_PARQ = CDS_PARQ.with_name("cds_features_annotated.parquet")
 ANNOTATED_CDS_CSV  = CDS_PARQ.with_name("cds_features_annotated.csv")
 
 LOGFILE = ROOT / "logs" / "extract_candidate_flanks.log"
-FLANK = 5000
+FLANK = int(os.environ.get("FLANK_BP", "10000"))
 RE_MCR = re.compile(r"\bmcr[-\d]*", flags=re.IGNORECASE)
 
 def log(msg: str):
