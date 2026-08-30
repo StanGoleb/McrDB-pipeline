@@ -31,7 +31,15 @@ print(f"groups to draw: {reps['group_id'].nunique()}   rep contigs: {len(reps)}"
 # mcr protein_ids per contig (to locate the mcr in the GenBank)
 df = pd.read_parquet(CDS, columns=["nuc_core", "protein_id", "is_mcr_product"])
 mcr = df[df["is_mcr_product"] == True]  # noqa: E712
-mcr_pids = mcr.groupby("nuc_core")["protein_id"].apply(lambda s: set(map(str, s))).to_dict()
+# Empty ids must not enter this set: a CDS with no protein_id qualifier reads
+# as "" below, so an empty id here makes the first unlabelled gene on the
+# contig look like the mcr gene and the slice is cut in the wrong place.
+mcr_pids = (
+    mcr.groupby("nuc_core")["protein_id"]
+    .apply(lambda s: {str(x) for x in s if str(x) not in ("", "None", "nan")})
+    .to_dict()
+)
+mcr_pids = {k: v for k, v in mcr_pids.items() if v}
 
 def gbfile(asm, nuc):
     for gr in GBROOTS:
@@ -63,7 +71,8 @@ for gid, grp in reps.groupby("group_id"):
             continue
         feat = None
         for f in rec.features:
-            if f.type == "CDS" and (f.qualifiers.get("protein_id") or [""])[0] in pids:
+            pid_of = (f.qualifiers.get("protein_id") or [""])[0]
+            if f.type == "CDS" and pid_of and pid_of in pids:
                 feat = f
                 break
         if feat is None:
