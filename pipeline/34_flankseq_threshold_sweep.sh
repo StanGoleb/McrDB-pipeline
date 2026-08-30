@@ -14,11 +14,23 @@
 # range of them and reports how the answer moves. A result that holds across the
 # range does not rest on the threshold; one that does not has to be reported as
 # a choice.
+#
+# Run this AFTER stage 23, not alongside it. It reads flank_proteins.faa, so a
+# sweep started before stage 23 rewrites that file measures the previous window
+# and quietly describes data that is no longer shipped: that is how the published
+# table came to report 4,703 arrangements against the 6,109 the database holds.
+#
+# The counts here are not directly comparable with the ones in the database.
+# group_neighborhoods.py runs a further merge over groups whose seeds clear the
+# threshold against each other, which this does not, so use this table for how
+# the answer MOVES with the thresholds, not for the group count itself.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
 set -e
 FS="$MGR_ROOT/data/results/neighborhoods/flankseq"
+[ -s "$FS/flank_proteins.faa" ] || { echo "missing $FS/flank_proteins.faa - run 23_flankseq_cluster.sh first"; exit 1; }
+[ "$FS/flank_proteins.faa" -ot "$FS/clust_cluster.tsv" ] || echo "note: flank_proteins.faa is newer than the stage-23 clustering; make sure stage 23 has finished"
 SW="$MGR_ROOT/data/results/neighborhoods/sweep"
 mkdir -p "$SW"
 

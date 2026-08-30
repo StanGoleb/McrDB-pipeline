@@ -96,3 +96,21 @@ the genus and species columns, attach the four clustering levels, and remove the
 threefold duplication in the TnComp results. That repository documents the order
 they must run in; skipping them leaves the application working but quietly
 incomplete.
+
+## The threshold sweep
+
+`docs/threshold_sweep.tsv` is the result of stage 34 on the shipped data, kept in
+the repository so the sensitivity claim can be checked without re-running it.
+
+Reading it: the number of distinct arrangements sits between 5,889 and 5,968
+across clustering identity 0.3 to 0.9, a spread of 1.3 percent, while the number
+of orthologue groups those arrangements are built from rises from 11,910 to
+17,821, half as many again. The grouping does not rest on where the family
+boundary is drawn. The Jaccard threshold is the opposite: at identity 0.5 it
+gives 721 groups at 0.3, 1,277 at 0.5 and 2,550 at 0.7. That one is a choice, and
+any statement about how many distinct contexts exist means "at Jaccard 0.5".
+
+The group counts here are lower than the database reports because
+`group_neighborhoods.py` runs a further merge over groups whose seeds clear the
+threshold against each other, which the sweep does not. Use this table for how
+the answer moves, not for the group count itself.
