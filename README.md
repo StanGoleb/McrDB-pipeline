@@ -186,7 +186,7 @@ value, `FLANK_BP` in `config.sh`, set to 10 kb. The flank extraction, the
 orthologue clustering and the clinker slices all read it, so a locus means the
 same thing at every step. Ten kilobases comfortably contains the composite
 transposon that carries mcr-1 (ISApl1-mcr-1-pap2-ISApl1, about 2.6 kb) together
-with the context around it, and gives a median of ten flanking genes per locus.
+with the context around it, and gives a median of nine flanking genes per locus.
 
 ## Deduplication
 

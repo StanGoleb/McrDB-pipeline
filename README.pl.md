@@ -191,7 +191,7 @@ wartością, `FLANK_BP` w `config.sh`, ustawioną na 10 kb. Czytają ją tak sam
 wycinanie flanków, klastrowanie ortologów i wycinki dla clinkera, więc locus
 znaczy to samo na każdym kroku. Dziesięć kilozasad swobodnie mieści transpozon
 złożony niosący mcr-1 (ISApl1-mcr-1-pap2-ISApl1, około 2,6 kb) razem z kontekstem
-wokół niego i daje medianę dziesięciu genów flankujących na locus.
+wokół niego i daje medianę dziewięciu genów flankujących na locus.
 
 ## Deduplikacja
 

@@ -29,5 +29,5 @@ export TNCOMP_FINDER BLAST_BIN
 # clinker slices all read it, so the locus means the same thing at every step.
 # 10 kb comfortably contains the composite transposon that carries mcr-1
 # (ISApl1-mcr-1-pap2-ISApl1, about 2.6 kb) plus the context around it, and gives
-# a median of ten flanking genes per locus.
+# a median of nine flanking genes per locus.
 export FLANK_BP=${FLANK_BP:-10000}

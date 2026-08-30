@@ -55,6 +55,9 @@ EXPECTED = {
     "13": [("results/AllVs116/*.m8", 1 * MB, "alignments against the reference prototypes")],
     "23": [
         ("results/neighborhoods/flankseq/flank_proteins.faa", 10 * MB, "flanking proteins"),
+        # A locus is around nine flanking genes, so this file holds a few hundred
+        # thousand sequences. Far more than that means the window did not apply
+        # and whole replicons were taken instead.
         ("results/neighborhoods/flankseq/flank_meta.tsv", 1 * MB, "flanking gene coordinates"),
         ("results/neighborhoods/flankseq/clust_cluster.tsv", 1 * MB, "orthologue clustering"),
     ],

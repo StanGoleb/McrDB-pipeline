@@ -25,7 +25,18 @@ WINDOW = int(os.environ.get("FLANK_BP", "10000"))
 df = pd.read_parquet(CDS, columns=["nuc_core", "protein_id", "is_mcr_product", "assembly_accession"])
 mcr = df[df["is_mcr_product"] == True]  # noqa: E712
 contig_asm = dict(zip(mcr["nuc_core"], mcr["assembly_accession"]))
-mcr_pids = mcr.groupby("nuc_core")["protein_id"].apply(lambda s: set(map(str, s))).to_dict()
+# Empty protein ids must not enter this set. A CDS with no protein_id qualifier
+# reads as "" below, so an empty id here turns every unlabelled gene on the
+# contig into an mcr centre and the window swallows the whole replicon: 26 mcr
+# genes lack an id, and the 16 chromosomes they sit on contributed 26,907 of the
+# 292,206 flanking genes, 9.2% of the clustering input, as whole-chromosome
+# signatures rather than loci.
+mcr_pids = (
+    mcr.groupby("nuc_core")["protein_id"]
+    .apply(lambda s: {str(x) for x in s if str(x) not in ("", "None", "nan")})
+    .to_dict()
+)
+mcr_pids = {k: v for k, v in mcr_pids.items() if v}
 print(f"mcr contigs: {len(mcr_pids)}", file=sys.stderr, flush=True)
 
 def gbfile(asm, nuc):
@@ -58,7 +69,7 @@ for nuc, pids in mcr_pids.items():
     centers = []
     for f in cds:
         pid = (f.qualifiers.get("protein_id") or [""])[0]
-        if pid in pids:
+        if pid and pid in pids:
             centers.append((int(f.location.start) + int(f.location.end)) / 2)
     if not centers:
         n_missing += 1
