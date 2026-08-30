@@ -11,6 +11,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 IPG_IN="data/ipg/meta/ipg_dedup_v5_w_meta.csv"
 OUTDIR="/data/nuccore/meta"

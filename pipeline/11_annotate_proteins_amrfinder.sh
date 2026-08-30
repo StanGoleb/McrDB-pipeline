@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate amr_env
+set -e
 CHUNK_ID=$1
 
 INFA=$MGR_ROOT/data/assemblies_3101/split_amrfinder/nuccore_proteins.part_${CHUNK_ID}.faa

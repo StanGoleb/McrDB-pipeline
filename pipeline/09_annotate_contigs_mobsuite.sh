@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mob
+set -e
 
 OUTDIR=$MGR_ROOT/data/results/mobsuite
 mkdir -p $OUTDIR

@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 ROOT=$MGR_ROOT
 PROT=$ROOT/data/assemblies/parsed_coex/nuccore_proteins.faa

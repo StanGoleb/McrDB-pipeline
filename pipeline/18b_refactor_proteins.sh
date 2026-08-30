@@ -14,6 +14,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 python jobs/refactor_transform.py \
   --in  data/results/extracted_metadata/proteins_v2.sqlite \

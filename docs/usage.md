@@ -65,14 +65,24 @@ The scripts in `checks/` are read-only, take seconds, and exit non-zero when
 something is missing:
 
 ```bash
-python3 checks/check_ipg_completeness.py     # after stage 03
-python3 checks/check_nuccore_completeness.py # after stage 05
-python3 checks/check_parse_consistency.py    # after stage 06
+python3 checks/check_stage_outputs.py         # after any stage: did it leave its output
+python3 checks/check_stage_outputs.py 23 23b  # or just the stages you ran
+
+python3 checks/check_ipg_completeness.py      # after stage 03
+python3 checks/check_nuccore_completeness.py  # after stage 05
+python3 checks/check_parse_consistency.py     # after stage 06
 ```
 
 Running these between stages is what keeps a gap from propagating: a record
 missing after stage 03 becomes an unexplained absence in the final database
 twenty stages later, and by then the cause is no longer visible.
+
+The three named checks look at contents, and cover three stages. The output
+check covers the rest, shallowly: it asks whether each stage's output exists and
+is larger than a floor no real run falls below. That catches the case `set -e`
+cannot, where a command exits zero having written nothing or written a truncated
+file. It is not a substitute for reading the numbers, but it runs in seconds and
+turns a silent gap into a stage that fails where it broke.
 
 ## Resuming a partial run
 

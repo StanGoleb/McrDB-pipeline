@@ -8,5 +8,6 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 python3 jobs/fetch_ipg.py

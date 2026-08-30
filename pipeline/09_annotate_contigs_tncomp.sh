@@ -10,6 +10,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate tncomp
+set -e
 
 ROOT=$MGR_ROOT
 SPLIT_DIR=$ROOT/data/assemblies_3101/split_tncomp

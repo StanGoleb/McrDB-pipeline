@@ -16,5 +16,6 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate islandpath
+set -e
 
 python3 jobs/annotate_islands_dimob.py

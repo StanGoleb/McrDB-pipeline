@@ -10,6 +10,7 @@
 # 1. Środowisko
 source config.sh && source "$CONDA_SH"
 conda activate amr_env
+set -e
 
 # 2. Ścieżki i przypisanie listy dla tego zadania
 LIST_ID=$(printf "%02d" $SLURM_ARRAY_TASK_ID)

@@ -16,5 +16,6 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 python3 jobs/parse_gb_missing_cds.py

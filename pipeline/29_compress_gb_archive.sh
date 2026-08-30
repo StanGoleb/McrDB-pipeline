@@ -19,6 +19,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 GB_DIR="$DATA/nuccore/gb_coex"
 echo "[$(date)] compressing $GB_DIR"

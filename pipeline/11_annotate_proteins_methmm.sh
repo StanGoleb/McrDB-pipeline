@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 hmmsearch --cpu 24 -E 1e-5 --tblout $MGR_ROOT/data/results/methmm/methmm_all_vs_all.tbl \
   $METHMM_DB \

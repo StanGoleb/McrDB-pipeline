@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 OUTDIR=$MGR_ROOT/data/assemblies/parsed_coex
 GBCONTAIN=$MGR_ROOT/data/nuccore/gb_coex

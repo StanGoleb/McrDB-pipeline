@@ -9,4 +9,5 @@
 # source, geography, collection date) via NCBI datasets, filling the metadata
 # gap the earlier thesis flagged as future work.
 cd $SLURM_SUBMIT_DIR 2>/dev/null || cd "$(dirname "$0")/.."
+set -e
 bash jobs/fetch_biosample.sh

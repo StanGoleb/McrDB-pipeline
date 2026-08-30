@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 # REFACTOR: build from the refactored proteins (mcrdb_id linkage via
 # proteins_genome_link) into a NEW v5 file, leaving v4 intact as a fallback.

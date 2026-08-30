@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate clinkerg
+set -e
 CG="$MGR_ROOT/data/results/clinker_groups"
 n=0; fail=0
 for d in "$CG"/g*/; do

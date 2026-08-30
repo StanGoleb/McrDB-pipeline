@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 OUTDIR=$MGR_ROOT/data/results/genomad
 FASTA=$MGR_ROOT/data/assemblies_3101/parsed/nuccore_contigs.fna

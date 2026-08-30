@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 python3 jobs/add_closest_ref_mmseqs.py \
   --ipg data/ipg/meta/ipg_dedup_v5_w_meta.csv \

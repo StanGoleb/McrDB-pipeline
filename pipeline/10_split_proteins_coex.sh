@@ -4,6 +4,8 @@
 #SBATCH --error=logs/split_coex_%j.err
 #SBATCH --cpus-per-task=20
 #SBATCH --mem=120G
+#SBATCH -o logs/split_proteins_%j.out
+#SBATCH -e logs/split_proteins_%j.err
 
 set -euo pipefail
 

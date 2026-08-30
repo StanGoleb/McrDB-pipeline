@@ -6,9 +6,12 @@
 #SBATCH --mem=500GB
 #SBATCH --output=$MGR_ROOT/logs/mmseqs2_vs_nr_%j.out
 #SBATCH --error=$MGR_ROOT/logs/mmseqs2_vs_nr_%j.err
+#SBATCH -o logs/mmseqs2_vs_nr_%j.out
+#SBATCH -e logs/mmseqs2_vs_nr_%j.err
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 QUERY_DB="$MGR_ROOT/data/mmseqs/inputs/mmseqs2_querydb"
 TARGET_DB="$NR_DB"

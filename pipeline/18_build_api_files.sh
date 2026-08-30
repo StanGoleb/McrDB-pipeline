@@ -7,6 +7,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 python jobs/build_api_files.py \
   --proteins data/results/extracted_metadata/proteins.parquet \

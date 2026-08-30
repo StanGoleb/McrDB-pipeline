@@ -8,6 +8,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate eggnog
+set -e
 
 INFILE=$MGR_ROOT/data/assemblies_3101/parsed/nuccore_proteins.faa
 OUTDIR=$MGR_ROOT/data/results/eggnog

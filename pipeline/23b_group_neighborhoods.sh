@@ -11,4 +11,5 @@
 # representatives for the per-group clinker figures (24_clinker_groups.sh).
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 python3 jobs/group_neighborhoods.py

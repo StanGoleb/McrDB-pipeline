@@ -7,6 +7,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 python jobs/build_sqlite_db.py \
   --parquet data/results/extracted_metadata/proteins_v2.parquet \

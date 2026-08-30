@@ -7,6 +7,7 @@
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr
+set -e
 
 # Zmiana: podmieniamy --ipg na plik wypluty przez skrypt 14!
 python jobs/build_protein_database.py \
