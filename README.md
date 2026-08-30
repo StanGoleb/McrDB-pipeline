@@ -26,6 +26,12 @@ external reference databases you must supply.
 
 ## Pipeline summary
 
+![The pipeline as a directed graph](docs/figures/fig27_pipeline.png)
+
+Stages are nodes, the data passing between them are edges, and the phases below
+are the clusters. Regenerate it with `python3 utils/make_pipeline_figure.py
+docs/figures` after adding or moving a stage.
+
 Stages are numbered and run from the repository root. Each is a SLURM batch
 script that sources `config.sh`, activates its conda environment, and calls the
 Python in `jobs/`. The number is the order, not a dependency graph: the phases
@@ -135,6 +141,9 @@ relative `logs/` paths and `python3 jobs/...` all resolve.
 
 `docs/usage.md` covers running a stage, the resources each one asks for, and how
 to resume a partial run. `docs/output.md` says what each stage writes and where.
+`CITATIONS.md` lists every tool with its version and publication, `DATA.md` the
+data layout and the external databases, and `CHANGELOG.md` what has changed and
+when.
 
 ## Requirements
 

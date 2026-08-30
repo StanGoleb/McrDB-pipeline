@@ -28,6 +28,12 @@ bazy referencyjne trzeba dostarczyć samemu.
 
 ## Przegląd etapów
 
+![Pipeline jako graf skierowany](docs/figures/fig27_pipeline.png)
+
+Węzły to etapy, krawędzie to dane, które między nimi przechodzą, a klastry to
+fazy opisane niżej. Rysunek odtwarza `python3 utils/make_pipeline_figure.py
+docs/figures` po dodaniu albo przesunięciu etapu.
+
 Etapy są ponumerowane i uruchamiane z katalogu głównego repozytorium. Każdy jest
 skryptem wsadowym SLURM, który wczytuje `config.sh`, aktywuje swoje środowisko
 conda i wywołuje Pythona z `jobs/`. Numer oznacza kolejność, nie graf zależności:
@@ -139,7 +145,8 @@ config.sh`, względne ścieżki `logs/` i `python3 jobs/...` się rozwiązywały
 
 `docs/usage.md` opisuje uruchamianie etapu, zasoby, o które każdy prosi, i
 wznawianie przerwanego przebiegu. `docs/output.md` mówi, co każdy etap zapisuje i
-gdzie.
+gdzie. `CITATIONS.md` wymienia narzędzia z wersjami i publikacjami, `DATA.md`
+układ danych i zewnętrzne bazy, a `CHANGELOG.md` co i kiedy się zmieniło.
 
 ## Wymagania
 
