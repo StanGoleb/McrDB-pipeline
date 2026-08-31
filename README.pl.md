@@ -235,3 +235,12 @@ po jego etapie.
 
 `CITATIONS.md` wymienia każde narzędzie z wersją i publikacją źródłową. Jeśli
 korzystasz z baz, które ten pipeline produkuje, cytuj proszę także narzędzia.
+
+## Licencja
+
+Kod w tym repozytorium jest na licencji MIT, patrz `LICENSE`.
+
+Dane, które powstają, nie są nią objęte. Pochodzą z NCBI (nr, RefSeq, GenBank,
+Identical Protein Groups, BioSample) oraz z baz referencyjnych wymienionych w
+`DATA.md`, a każda z nich ma własne warunki. Narzędzia cytuj tak, jak podaje
+`CITATIONS.md`.

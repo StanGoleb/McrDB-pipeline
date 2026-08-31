@@ -231,3 +231,12 @@ each one directly after its stage.
 `CITATIONS.md` lists every tool with its version and primary publication. If you
 use the databases this pipeline produces, please cite the tools as well as this
 work.
+
+## Licence
+
+The code in this repository is under the MIT licence; see `LICENSE`.
+
+The data it produces is not covered by that. It derives from NCBI (nr, RefSeq,
+GenBank, Identical Protein Groups, BioSample) and from the reference databases
+listed in `DATA.md`, each of which carries its own terms. Cite the tools as
+`CITATIONS.md` sets out.
