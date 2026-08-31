@@ -56,11 +56,18 @@ print(f"mcr loci: {sum(len(v) for v in centres.values()):,} on {len(centres):,} 
 with open(NUC2ASM) as fh:
     contig_asm = json.load(fh)
 
+# Records with no assembly accession are filed under NO_ASM rather than under a
+# GCA_/GCF_ directory, and they are absent from nuc_core_to_assembly.json, so a
+# lookup that only consults the map misses all 2,245 of them.
+NO_ASM = "NO_ASM"
+
+
 def gbfile(asm, nuc):
-    for gr in GBROOTS:
-        hit = glob.glob(str(gr / str(asm) / f"{nuc}.*.gb"))
-        if hit:
-            return hit[0]
+    for dirname in ([str(asm)] if asm else []) + [NO_ASM]:
+        for gr in GBROOTS:
+            hit = glob.glob(str(gr / dirname / f"{nuc}.*.gb"))
+            if hit:
+                return hit[0]
     return None
 
 def norm(p):
@@ -72,7 +79,7 @@ meta = open(OUT / "flank_meta.tsv", "w")
 meta.write("gene\tnuc_core\tassembly\tstart\tend\tstrand\tproduct\tis_mcr\n")
 for nuc, spans in centres.items():
     asm = contig_asm.get(nuc)
-    fp = gbfile(asm, nuc) if asm else None
+    fp = gbfile(asm, nuc)
     if not fp:
         n_missing += 1
         continue
@@ -98,7 +105,7 @@ for nuc, spans in centres.items():
         strand = 1 if (f.location.strand or 1) >= 0 else -1
         key = f"{nuc}|{s}|{e}"
         faa.write(f">{key}\n{tr}\n")
-        meta.write(f"{key}\t{nuc}\t{asm}\t{s}\t{e}\t{strand}\t{prod}\t{is_mcr}\n")
+        meta.write(f"{key}\t{nuc}\t{asm or ''}\t{s}\t{e}\t{strand}\t{prod}\t{is_mcr}\n")
 
 
 faa.close()
