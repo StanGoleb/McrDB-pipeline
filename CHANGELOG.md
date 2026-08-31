@@ -3,6 +3,30 @@
 Dated entries, newest first. Anything that changes what the pipeline produces or
 what a number means belongs here; edits to wording do not.
 
+## 2026-08-31
+
+### Fixed
+
+- **The neighbourhood stages worked on a smaller set than the rest of the
+  pipeline.** `jobs/flank_proteins_from_gb.py` located the mcr gene on a contig
+  by a regular expression over the GenBank product string, set at stage 07. A
+  candidate the depositor never called mcr therefore had no locus to build a
+  neighbourhood around, so 2,314 records that the search at stage 01 defines as
+  candidates were invisible from stage 23 onward. The loci now come from the
+  deduplicated IPG table, which carries their coordinates, so the neighbourhood
+  analysis sees the same candidate set as the classification does.
+
+  Flanking proteins go from 295,505 to 335,851 over 32,680 contigs rather than
+  28,027, and 95% of the candidates now carry a gene neighbourhood. The grouping
+  is 6,746 arrangements over 1,384 groups, against 5,887 over 1,268.
+
+  Using the coordinates also removes the protein-id lookup entirely, so the
+  earlier failure where an mcr gene with no `protein_id` swallowed a whole
+  replicon can no longer happen at all.
+
+- `docs/threshold_sweep.tsv` recomputed on the corrected set. It now agrees with
+  the database at the shipped thresholds, which the previous table did not.
+
 ## 2026-08-30
 
 ### Fixed

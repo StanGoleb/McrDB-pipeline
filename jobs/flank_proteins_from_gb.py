@@ -1,43 +1,60 @@
-#!/usr/bin/env python3
-"""Extract the flanking-protein SEQUENCES (+/- WINDOW bp around each mcr) from the
-per-contig GenBank files in data/nuccore/gb (which cover the mcr contigs), so we
-can cluster them by SEQUENCE (mmseqs) instead of by product text. This fixes both
-the coverage gap (coex FASTA lacked mcr-contig proteins) and the text-vs-sequence
-weakness.
+"""Extract the flanking protein sequences around each mcr gene, so the
+neighbourhood can be compared by sequence rather than by product text.
+
+The mcr loci come from the deduplicated IPG table, which is the candidate set as
+the search defined it and carries the coordinates of each locus. Reading them
+from there rather than from a product-text flag is what lets a candidate into the
+neighbourhood analysis at all: 2,314 of the records were never called mcr by
+their depositor, so a text match never sees them, and stages 23 onward silently
+worked on a smaller set than stages 01 to 14.
+
+Using the coordinates also removes the protein-id lookup the previous version
+depended on, and with it the failure where an mcr gene with no protein_id turned
+every unlabelled gene on the contig into an mcr centre.
 
 Outputs:
   results/neighborhoods/flankseq/flank_proteins.faa   (header = nuc_core|start|end)
-  results/neighborhoods/flankseq/flank_meta.tsv        (gene -> product/strand/is_mcr)
+  results/neighborhoods/flankseq/flank_meta.tsv       (gene, product, strand, is_mcr)
 """
-import os, sys, glob
+import glob
+import json
+import os
+import sys
 from pathlib import Path
+
 import pandas as pd
 from Bio import SeqIO
 
 ROOT = Path(os.environ["MGR_ROOT"])
-CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm.parquet"
+IPG = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
+NUC2ASM = ROOT / "data" / "nuccore" / "nuc_core_to_assembly.json"
 GBROOTS = [ROOT / "data" / "nuccore" / "gb", ROOT / "data" / "nuccore" / "gb_patch", ROOT / "data" / "nuccore" / "gb_coex"]
 OUT = ROOT / "data" / "results" / "neighborhoods" / "flankseq"
 OUT.mkdir(parents=True, exist_ok=True)
 WINDOW = int(os.environ.get("FLANK_BP", "10000"))
 
-# per mcr contig: assembly + the set of mcr protein_ids (to locate the mcr in gb)
-df = pd.read_parquet(CDS, columns=["nuc_core", "protein_id", "is_mcr_product", "assembly_accession"])
-mcr = df[df["is_mcr_product"] == True]  # noqa: E712
-contig_asm = dict(zip(mcr["nuc_core"], mcr["assembly_accession"]))
-# Empty protein ids must not enter this set. A CDS with no protein_id qualifier
-# reads as "" below, so an empty id here turns every unlabelled gene on the
-# contig into an mcr centre and the window swallows the whole replicon: 26 mcr
-# genes lack an id, and the 16 chromosomes they sit on contributed 26,907 of the
-# 292,206 flanking genes, 9.2% of the clustering input, as whole-chromosome
-# signatures rather than loci.
-mcr_pids = (
-    mcr.groupby("nuc_core")["protein_id"]
-    .apply(lambda s: {str(x) for x in s if str(x) not in ("", "None", "nan")})
-    .to_dict()
-)
-mcr_pids = {k: v for k, v in mcr_pids.items() if v}
-print(f"mcr contigs: {len(mcr_pids)}", file=sys.stderr, flush=True)
+
+def core(accession):
+    """Accession without its version suffix, the form the file names use."""
+    return str(accession or "").rsplit(".", 1)[0]
+
+
+# mcr loci: contig -> [(start, end)], from the candidate set rather than from text
+ipg = pd.read_parquet(IPG, columns=["nucleotide", "start", "stop"])
+centres = {}
+for nuc, s, e in zip(ipg["nucleotide"], ipg["start"], ipg["stop"]):
+    c = core(nuc)
+    if not c:
+        continue
+    try:
+        lo, hi = int(s), int(e)
+    except (TypeError, ValueError):
+        continue
+    centres.setdefault(c, []).append(((lo + hi) / 2, min(lo, hi), max(lo, hi)))
+print(f"mcr loci: {sum(len(v) for v in centres.values()):,} on {len(centres):,} contigs", file=sys.stderr, flush=True)
+
+with open(NUC2ASM) as fh:
+    contig_asm = json.load(fh)
 
 def gbfile(asm, nuc):
     for gr in GBROOTS:
@@ -49,13 +66,13 @@ def gbfile(asm, nuc):
 def norm(p):
     return " ".join(str(p or "").split()) or "hypothetical protein"
 
-n_contig = n_gene = n_missing = 0
+n_contig = n_missing = 0
 faa = open(OUT / "flank_proteins.faa", "w")
 meta = open(OUT / "flank_meta.tsv", "w")
 meta.write("gene\tnuc_core\tassembly\tstart\tend\tstrand\tproduct\tis_mcr\n")
-for nuc, pids in mcr_pids.items():
+for nuc, spans in centres.items():
     asm = contig_asm.get(nuc)
-    fp = gbfile(asm, nuc)
+    fp = gbfile(asm, nuc) if asm else None
     if not fp:
         n_missing += 1
         continue
@@ -64,32 +81,26 @@ for nuc, pids in mcr_pids.items():
     except Exception:
         n_missing += 1
         continue
-    cds = [f for f in rec.features if f.type == "CDS"]
-    # mcr centres
-    centers = []
-    for f in cds:
-        pid = (f.qualifiers.get("protein_id") or [""])[0]
-        if pid and pid in pids:
-            centers.append((int(f.location.start) + int(f.location.end)) / 2)
-    if not centers:
-        n_missing += 1
-        continue
     n_contig += 1
-    for f in cds:
+    for f in rec.features:
+        if f.type != "CDS":
+            continue
         s, e = int(f.location.start), int(f.location.end)
         mid = (s + e) / 2
-        if not any(abs(mid - c) <= WINDOW for c in centers):
+        if not any(abs(mid - c) <= WINDOW for c, _, _ in spans):
             continue
         tr = (f.qualifiers.get("translation") or [""])[0]
         if not tr:
             continue
-        pid = (f.qualifiers.get("protein_id") or [""])[0]
-        is_mcr = 1 if pid in pids else 0
+        # The mcr gene is the one overlapping a locus from the candidate set.
+        is_mcr = 1 if any(not (e < lo or s > hi) for _, lo, hi in spans) else 0
         prod = norm((f.qualifiers.get("product") or [""])[0])
         strand = 1 if (f.location.strand or 1) >= 0 else -1
         key = f"{nuc}|{s}|{e}"
         faa.write(f">{key}\n{tr}\n")
         meta.write(f"{key}\t{nuc}\t{asm}\t{s}\t{e}\t{strand}\t{prod}\t{is_mcr}\n")
-        n_gene += 1
-faa.close(); meta.close()
-print(f"contigs done: {n_contig}   genes: {n_gene}   missing gb/mcr: {n_missing}", file=sys.stderr, flush=True)
+
+
+faa.close()
+meta.close()
+print(f"contigs written: {n_contig:,}   without a GenBank record: {n_missing:,}", file=sys.stderr)

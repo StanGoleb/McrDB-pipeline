@@ -102,15 +102,15 @@ incomplete.
 `docs/threshold_sweep.tsv` is the result of stage 34 on the shipped data, kept in
 the repository so the sensitivity claim can be checked without re-running it.
 
-Reading it: the number of distinct arrangements sits between 5,883 and 5,957
-across clustering identity 0.3 to 0.9, a spread of 1.3 percent, while the number
-of orthologue groups those arrangements are built from rises from 6,138 to
-8,109, a third as many again. The grouping does not rest on where the family
-boundary is drawn. The Jaccard threshold is the opposite: at identity 0.5 it
-gives 715 groups at 0.3, 1,268 at 0.5 and 2,541 at 0.7. That one is a choice, and
-any statement about how many distinct contexts exist means "at Jaccard 0.5".
+Reading it: the number of distinct arrangements sits between 6,701 and 6,943
+across clustering identity 0.3 to 0.9, a spread of 3.6 percent, while the number
+of orthologue groups those arrangements are built from rises from 6,371 to
+8,819, 38 percent more. The grouping does not rest on where the family boundary
+is drawn. The Jaccard threshold is the opposite: at identity 0.5 it gives 767
+groups at 0.3, 1,384 at 0.5 and 2,888 at 0.7. That one is a choice, and any
+statement about how many distinct contexts exist means "at Jaccard 0.5".
 
-The group counts here are lower than the database reports because
-`group_neighborhoods.py` runs a further merge over groups whose seeds clear the
-threshold against each other, which the sweep does not. Use this table for how
-the answer moves, not for the group count itself.
+At the shipped thresholds the table reads 6,746 arrangements over 1,384 groups,
+which is what the database holds. The two agree because both were computed from
+the same flanking proteins; when they disagree, one of them was run against a
+stale copy, which is what happened to the table this replaces.
