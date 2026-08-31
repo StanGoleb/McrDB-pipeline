@@ -5,6 +5,8 @@
 #SBATCH --mem=64G
 #SBATCH -o logs/flankseq_%j.out
 #SBATCH -e logs/flankseq_%j.err
+#
+# Cluster the flanking proteins into gene families by sequence.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

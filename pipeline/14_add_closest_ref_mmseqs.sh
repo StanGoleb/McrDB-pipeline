@@ -5,6 +5,8 @@
 #SBATCH -o logs/add_closest_ref_mmseqs_%j.out
 #SBATCH -e logs/add_closest_ref_mmseqs_%j.err
 #SBATCH -w hpc1
+#
+# Turn the stage 13 alignments into the closest-reference call each record carries.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

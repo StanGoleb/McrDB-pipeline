@@ -12,7 +12,7 @@ from Bio import SeqIO
 # deterministic accession canonicalization
 # -----------------------------
 def canonical_from_fasta_header_token(token: str) -> str:
-    """Deterministycznie: weź token (pierwszy token nagłówka FASTA), zwróć część przed pierwszym '|'."""
+    """The accession: the first token of the FASTA header, up to the first pipe."""
     if token is None:
         return ""
     t = token.lstrip(">").strip()
@@ -29,7 +29,7 @@ def canonical_from_ipg_protein(acc: Optional[str]) -> Optional[str]:
 # FASTA index builder (deterministic)
 # -----------------------------
 def fasta_paths_from_arg(p: Optional[Path]) -> Iterable[Path]:
-    """Zwraca listę plików FASTA: jeżeli p jest plikiem -> [p]; jeżeli katalogiem -> wszystkie *.fa/*.fasta/*.faa."""
+    """FASTA files under p: p itself when it is a file, otherwise every *.fa, *.fasta and *.faa in it."""
     if p is None:
         return []
     p = Path(p)
@@ -155,7 +155,7 @@ def extract_mcr_family_subfamily(product: Optional[str]) -> (str, str):
 def load_genomad_scores(path: Optional[Path]) -> Dict[str, Tuple[Optional[float], Optional[float], Optional[float]]]:
     """
     Wczytuje Genomad TSV (columns: seq_name, chromosome_score, plasmid_score, virus_score)
-    i zwraca mapping seq_name -> (chrom_score, plasmid_score, virus_score) gdzie wartości to float lub None.
+    and returns seq_name to (chromosome, plasmid, virus) scores, each a float or None.
     """
     out: Dict[str, Tuple[Optional[float], Optional[float], Optional[float]]] = {}
     if path is None:
@@ -187,8 +187,8 @@ def load_genomad_scores(path: Optional[Path]) -> Dict[str, Tuple[Optional[float]
 
 def classify_genomad(chrom: Optional[float], plasmid: Optional[float], virus: Optional[float]) -> Optional[str]:
     """
-    Zwraca 'chromosome'|'plasmid'|'virus' w zależności który score jest najwyższy.
-    Jeśli wszystkie wartości None → None.
+    Returns whichever of chromosome, plasmid or virus scores highest.
+    None when every score is None.
     Przy remisie priorytet: chromosome > plasmid > virus.
     """
     vals = {"chromosome": chrom, "plasmid": plasmid, "virus": virus}

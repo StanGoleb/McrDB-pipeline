@@ -5,6 +5,8 @@
 #SBATCH -o logs/extract_dedup_seqs_%j.out
 #SBATCH -e logs/extract_dedup_seqs_%j.err
 #SBATCH -w hpc2
+#
+# Collect the distinct candidate sequences.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

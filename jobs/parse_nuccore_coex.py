@@ -24,9 +24,9 @@ records_cds = []
 fna_out = OUT_DIR / "nuccore_contigs.fna"
 fna = open(fna_out, "w")
 
-log(f"[INIT] Parsowanie plików GenBank z {GB_DIR}")
+log(f"[INIT] Parsing GenBank files from {GB_DIR}")
 gb_files = sorted(GB_DIR.rglob("*.gb")) + sorted(GB_DIR.rglob("*.gb.gz"))
-log(f"[INFO] Znaleziono {len(gb_files):,} plików")
+log(f"[INFO] {len(gb_files):,} files found")
 
 skipped_seq_count = 0
 
@@ -39,14 +39,14 @@ for i, gb_path in enumerate(gb_files, 1):
         else:
             gb_record = SeqIO.read(gb_path, "genbank")
     except Exception as e:
-        log(f"[WARN] {gb_path.name} - nie udało się sparsować: {e}")
+        log(f"[WARN] {gb_path.name}: could not parse: {e}")
         continue
 
     acc = gb_record.id
     desc = gb_record.description
     org = gb_record.annotations.get("organism", "")
 
-    # Bezpieczne pobranie sekwencji — może być niezdefiniowana
+    # The sequence may be absent from the record.
     try:
         seq = str(gb_record.seq)
     except UndefinedSequenceError:
@@ -54,14 +54,14 @@ for i, gb_path in enumerate(gb_files, 1):
         seq = ""
         skipped_seq_count += 1
     except Exception as e:
-        log(f"[WARN] {gb_path.name} - błąd konwersji sekwencji na string: {e}")
+        log(f"[WARN] {gb_path.name}: could not read the sequence: {e}")
         seq = ""
         skipped_seq_count += 1
 
     length = len(seq)
     features = gb_record.features
 
-    # zapis sekwencji FASTA tylko jeśli mamy sekwencję
+    # Write FASTA only when there is a sequence.
     if seq:
         fna.write(f">{acc} {org}\n{seq}\n")
 
@@ -78,11 +78,11 @@ for i, gb_path in enumerate(gb_files, 1):
         if f.type != "CDS":
             continue
         loc = f.location
-        # konwersja pozycji do int powinna działać nawet jeśli seq pusta (pozycje są w obiekcie Location)
+        # Coordinates live on the Location object, so they parse even with no sequence.
         try:
             start, end, strand = int(loc.start), int(loc.end), loc.strand
         except Exception as e:
-            log(f"[WARN] {gb_path.name} - nieprawidłowa lokalizacja CDS: {e}")
+            log(f"[WARN] {gb_path.name}: unusable CDS location: {e}")
             continue
         product = f.qualifiers.get("product", [""])[0]
         gene = f.qualifiers.get("gene", [""])[0]
@@ -98,12 +98,12 @@ for i, gb_path in enumerate(gb_files, 1):
         })
 
     if i % 1000 == 0:
-        log(f"[PROG] {i}/{len(gb_files)} plików sparsowano")
+        log(f"[PROG] {i}/{len(gb_files)} files parsed")
 
 fna.close()
 log("[INFO] Zapisano sekwencje FASTA")
 if skipped_seq_count:
-    log(f"[WARN] Pominięto {skipped_seq_count} rekordów z niezdefiniowaną sekwencją")
+    log(f"[WARN] skipped {skipped_seq_count} records with no sequence")
 
 df_meta = pd.DataFrame(records_meta)
 df_cds = pd.DataFrame(records_cds)
@@ -113,4 +113,4 @@ df_cds.to_parquet(OUT_DIR / "cds_features.parquet", index=False)
 df_meta.to_csv(OUT_DIR / "nuccore_meta.csv", index=False)
 df_cds.to_csv(OUT_DIR / "cds_features.csv", index=False)
 
-log(f"[DONE] Zapisano meta ({len(df_meta):,}) i CDS ({len(df_cds):,}) rekordów")
+log(f"[DONE] wrote {len(df_meta):,} metadata and {len(df_cds):,} CDS records")

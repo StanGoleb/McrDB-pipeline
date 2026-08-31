@@ -148,7 +148,7 @@ def main():
         log(f"[FATAL] Cannot read CSV {CSV}: {e}")
         raise SystemExit(2)
 
-    log(f"[INIT] Ładowanie listy assembly z {CSV} -> {len(assemblies):,} entries")
+    log(f"[INIT] Loading the assembly list from {CSV}: {len(assemblies):,} entries")
     overall = {"total_assemblies": len(assemblies), "processed": 0, "total_contigs": 0, "ok":0, "skip":0, "empty":0, "error":0}
 
     for idx, (asm, nucs) in enumerate(assemblies, 1):

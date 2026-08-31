@@ -4,6 +4,8 @@
 #SBATCH --mem=120G
 #SBATCH -o logs/protein_db_%j.out
 #SBATCH -e logs/protein_db_%j.err
+#
+# Assemble the protein table from the records and their calls.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

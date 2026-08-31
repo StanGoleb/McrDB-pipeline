@@ -27,10 +27,12 @@ $MMSEQS createdb "$FASTA_ALL" "$DB_QUERY"
 $MMSEQS createdb "$FASTA_116" "$DB_TARGET"
 
 echo "2. Uruchamianie wyszukiwania (Alignment Globalny)..."
-# Zmiany: 
-# --alignment-mode 3 -> wymusza dopasowanie globalne
-# --cov-mode 0 -> pokrycie liczone dla obu sekwencji
-# Złagodziłem -c do 0.5 i --min-seq-id do 0.3, żeby sprawdzić, czy braki wynikają z rygorystycznych filtrów
+# Alignment mode 3 forces a global alignment: the question is which prototype a
+# sequence is, not which region of it matches, and a local alignment would let a
+# conserved domain carry a call the whole protein does not support.
+# Coverage mode 0 measures coverage over both sequences.
+# Coverage and identity are kept permissive here; the family call is made at
+# stage 14 from these alignments, not by this filter.
 $MMSEQS search "$DB_QUERY" "$DB_TARGET" "$RESULT" "$TMPDIR" \
     -s 9.5 \
     --alignment-mode 3 \
@@ -47,28 +49,28 @@ echo "MMSEQS all-vs-116 finished -> $OUT_M8"
 
 echo ""
 echo "========================================="
-echo "           DIAGNOSTYKA WYNIKÓW           "
+echo "                  RESULT CHECK                  "
 echo "========================================="
 
-# Policz ile mamy białek w wejściowym FASTA (usuwamy znak '>' i bierzemy tylko ID)
+# Proteins in the input FASTA.
 grep "^>" "$FASTA_ALL" | sed 's/>//' | awk '{print $1}' | sort > data/results/AllVs116/diag_all_queries.txt
 TOTAL_SEQS=$(wc -l < data/results/AllVs116/diag_all_queries.txt)
 
-# Policz ile unikalnych zapytań (kolumna 1) zwrócił MMseqs w pliku m8
+# Distinct queries returned, to see whether any input went unaligned.
 awk '{print $1}' "$OUT_M8" | sort -u > data/results/AllVs116/diag_found_queries.txt
 FOUND_SEQS=$(wc -l < data/results/AllVs116/diag_found_queries.txt)
 
 MISSING=$((TOTAL_SEQS - FOUND_SEQS))
 
-echo "Liczba sekwencji wejściowych (FASTA): $TOTAL_SEQS"
-echo "Liczba sekwencji z dopasowaniem (M8): $FOUND_SEQS"
-echo "Brakujące sekwencje: $MISSING"
+echo "input sequences (FASTA): $TOTAL_SEQS"
+echo "sequences with an alignment (m8): $FOUND_SEQS"
+echo "sequences with no alignment: $MISSING"
 
 if [ "$MISSING" -gt 0 ]; then
-    # Wyłuskaj te ID, których nie ma w wynikach
+    # List the identifiers that returned nothing.
     comm -23 data/results/AllVs116/diag_all_queries.txt data/results/AllVs116/diag_found_queries.txt > data/results/AllVs116/missing_queries_report.txt
-    echo "UWAGA: Lista $MISSING brakujących białek została zapisana do: data/results/AllVs116/missing_queries_report.txt"
+    echo "note: the $MISSING unaligned proteins are listed in data/results/AllVs116/missing_queries_report.txt"
 else
-    echo "SUKCES: Wszystkie sekwencje z FASTA znalazły swoje dopasowanie w referencjach!"
+    echo "every input sequence aligned to at least one reference"
 fi
 echo "========================================="

@@ -5,6 +5,8 @@
 #SBATCH -o logs/annotate_nuccore_meta_%j.out
 #SBATCH -e logs/annotate_nuccore_meta_%j.err
 #SBATCH -w hpc3
+#
+# Normalise contig and source metadata: TPA flag, taxonomy, length.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

@@ -5,6 +5,8 @@
 #SBATCH --mem=16G
 #SBATCH -o logs/clinker_%j.out
 #SBATCH -e logs/clinker_%j.err
+#
+# Superseded per-type clinker comparison, kept for provenance.
 
 source config.sh && source "$CONDA_SH"
 set -e

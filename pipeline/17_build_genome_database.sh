@@ -5,6 +5,8 @@
 #SBATCH --exclude=hpc1
 #SBATCH -o logs/genome_db_%j.out
 #SBATCH -e logs/genome_db_%j.err
+#
+# Assemble the genome tables: contigs, assemblies, annotation hits.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

@@ -5,6 +5,8 @@
 #SBATCH -o logs/annotate_contigs_genomad_%j.out
 #SBATCH -e logs/annotate_contigs_genomad_%j.err
 #SBATCH -w hpc1
+#
+# Chromosome, plasmid or virus per contig, with geNomad.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

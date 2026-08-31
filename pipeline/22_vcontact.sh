@@ -5,6 +5,8 @@
 #SBATCH --mem=64G
 #SBATCH -o logs/vcontact_%j.out
 #SBATCH -e logs/vcontact_%j.err
+#
+# Viral taxonomy by shared gene content, for the contigs geNomad calls virus.
 
 source config.sh && source "$CONDA_SH"
 set -e

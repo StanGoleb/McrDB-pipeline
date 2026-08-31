@@ -5,6 +5,8 @@
 #SBATCH -o logs/extract_proteins_from_gb_%j.out
 #SBATCH -e logs/extract_proteins_from_gb_%j.err
 #SBATCH -w hpc2
+#
+# Pull the CDS translations out of the fetched GenBank records.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

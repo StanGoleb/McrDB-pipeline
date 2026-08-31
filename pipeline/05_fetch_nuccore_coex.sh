@@ -5,6 +5,8 @@
 #SBATCH -w hpc2
 #SBATCH -o logs/fetch_nuccore_%j.out
 #SBATCH -e logs/fetch_nuccore_%j.err
+#
+# Fetch the GenBank record of every contig carrying a candidate.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

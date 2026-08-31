@@ -5,6 +5,8 @@
 #SBATCH --mem=64G
 #SBATCH -o logs/nbh_mmseqs_%j.out
 #SBATCH -e logs/nbh_mmseqs_%j.err
+#
+# Superseded second pass at neighbourhood grouping, kept for provenance.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

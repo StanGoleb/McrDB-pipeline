@@ -7,6 +7,8 @@
 #SBATCH -w hpc3
 #SBATCH -o logs/tncomp.log
 #SBATCH -e logs/tncomp.log
+#
+# Transposons and insertion sequences, with TnComp_finder.
 
 source config.sh && source "$CONDA_SH"
 conda activate tncomp

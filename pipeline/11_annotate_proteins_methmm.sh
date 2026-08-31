@@ -5,6 +5,8 @@
 #SBATCH -o logs/methmm_%j.out
 #SBATCH -e logs/methmm_%j.err
 #SBATCH -w hpc1
+#
+# Metal resistance genes by profile search against MetHMM.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

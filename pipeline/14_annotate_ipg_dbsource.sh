@@ -5,6 +5,8 @@
 #SBATCH -o logs/annotate_ipg_dbsource_%j.out
 #SBATCH -e logs/annotate_ipg_dbsource_%j.err
 #SBATCH -w hpc1
+#
+# Tag each accession with the database it came from.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

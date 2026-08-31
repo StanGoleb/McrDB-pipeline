@@ -4,6 +4,8 @@
 #SBATCH --mem=120G
 #SBATCH -o logs/proteins_sqlite_%j.out
 #SBATCH -e logs/proteins_sqlite_%j.err
+#
+# Write the application SQLite databases.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

@@ -20,7 +20,7 @@ EMAIL = os.environ.get("EDIRECT_EMAIL", "")
 LOGFILE.parent.mkdir(exist_ok=True, parents=True)
 
 # ==============================
-# FUNKCJA LOGUJĄCA
+# Logging
 # ==============================
 def log(msg):
     ts = datetime.now().strftime("[%Y-%m-%d %H:%M:%S]")
@@ -37,15 +37,15 @@ columns = [
     "qstart", "qend", "sstart", "send", "evalue", "bitscore"
 ]
 
-log(f"[INIT] Wczytywanie pliku wyników: {INPUT_FILE}")
+log(f"[INIT] Reading the search results: {INPUT_FILE}")
 df = pd.read_csv(INPUT_FILE, sep="\t", names=columns)
-log(f"[INFO] Załadowano {len(df):,} rekordów")
+log(f"[INFO] {len(df):,} records loaded")
 
 # ==============================
-# 2 Wyciągnij unikalne targety
+# 2. Distinct targets
 # ==============================
 unique_targets = df["target"].unique().tolist()
-log(f"[INFO] Znaleziono {len(unique_targets):,} unikalnych targetów")
+log(f"[INFO] {len(unique_targets):,} distinct targets")
 
 # ==============================
 # 3 Pobieranie sekwencji z NCBI

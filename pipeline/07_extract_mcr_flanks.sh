@@ -5,6 +5,8 @@
 #SBATCH -w hpc2
 #SBATCH -o logs/extract_mcr_flanks_%j.out
 #SBATCH -e logs/extract_mcr_flanks_%j.err
+#
+# Cut the region around each mcr gene, FLANK_BP either side.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

@@ -5,6 +5,8 @@
 #SBATCH --mem=48G
 #SBATCH -o logs/clinker_groups_%j.out
 #SBATCH -e logs/clinker_groups_%j.err
+#
+# One clinker comparison figure per neighbourhood group.
 
 source config.sh && source "$CONDA_SH"
 set -e

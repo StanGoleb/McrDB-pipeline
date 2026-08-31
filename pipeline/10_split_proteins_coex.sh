@@ -6,6 +6,8 @@
 #SBATCH --mem=120G
 #SBATCH -o logs/split_proteins_%j.out
 #SBATCH -e logs/split_proteins_%j.err
+#
+# Shard the CDS proteins into batches, one per annotation array task.
 
 set -euo pipefail
 

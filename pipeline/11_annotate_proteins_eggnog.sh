@@ -17,7 +17,7 @@ TMPDIR=$MGR_ROOT/tmp/eggnog
 
 mkdir -p "$OUTDIR" "$TMPDIR"
 
-# --- etap główny: wyszukiwanie homologów + adnotacja funkcji ---
+# Main step: homology search, then functional annotation from the hits.
 emapper.py \
   -i "$INFILE" \
   --itype proteins \

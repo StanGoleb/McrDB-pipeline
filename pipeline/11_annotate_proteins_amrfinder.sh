@@ -5,6 +5,8 @@
 #SBATCH -w hpc1
 #SBATCH -o logs/amrf_chunk_%j.out
 #SBATCH -e logs/amrf_chunk_%j.err
+#
+# Antimicrobial resistance genes on the CDS proteins, with AMRFinderPlus.
 
 source config.sh && source "$CONDA_SH"
 conda activate amr_env

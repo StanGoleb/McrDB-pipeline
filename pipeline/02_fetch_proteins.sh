@@ -5,6 +5,8 @@
 #SBATCH -w hpc2
 #SBATCH -o logs/fetch_proteins_%j.out
 #SBATCH -e logs/fetch_proteins_%j.err
+#
+# Fetch the protein sequence of every hit from stage 01.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

@@ -5,6 +5,8 @@
 #SBATCH -o logs/annotate_contigs_mobsuite_%j.out
 #SBATCH -e logs/annotate_contigs_mobsuite_%j.err
 #SBATCH -w hpc3
+#
+# Plasmid replicon, relaxase and mate-pair formation typing, with MOB-suite.
 
 source config.sh && source "$CONDA_SH"
 conda activate mob

@@ -8,6 +8,11 @@
 #SBATCH --error=$MGR_ROOT/logs/mmseqs2_vs_nr_%j.err
 #SBATCH -o logs/mmseqs2_vs_nr_%j.out
 #SBATCH -e logs/mmseqs2_vs_nr_%j.err
+#
+# Search the MCR reference prototypes against NCBI nr.
+#
+# Defines the candidate set. The family call is made later, at stage 14, against
+# the prototypes rather than against nr, so the threshold here is permissive.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

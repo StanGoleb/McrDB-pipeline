@@ -5,6 +5,8 @@
 #SBATCH -w hpc2
 #SBATCH -o logs/metgenedb_%j.out
 #SBATCH -e logs/metgenedb_%j.err
+#
+# MetGeneDB over the co-occurring contigs, at the stage 11 thresholds.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

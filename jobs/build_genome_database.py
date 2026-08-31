@@ -92,9 +92,9 @@ def init_db(path: Path):
       mob_mpf_type TEXT,
       mob_predicted_mobility TEXT,
       mob_mash_neighbor TEXT,
-      -- MGE (MOBsuite mge.report) - JSON lista elementów
+      -- MGE from the MOB-suite report, a JSON list of elements
       mge_elements TEXT,
-      -- TnComp - JSON lista transpozonów
+      -- TnComp, a JSON list of transposons
       tncomp_elements TEXT
     );
     CREATE TABLE hits(

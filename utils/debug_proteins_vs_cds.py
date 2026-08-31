@@ -20,7 +20,7 @@ gb_ids_with_translation = set()
 gb_ids_without_translation = set()
 
 gb_files = list(GB_ROOT.rglob("*.gb"))
-print("[INFO] Plików GenBank:", len(gb_files))
+print("[INFO] GenBank files:", len(gb_files))
 
 for i, gb in enumerate(gb_files, 1):
     try:
@@ -51,15 +51,15 @@ print("Protein IDs w GB (wszystkie):        ", len(gb_ids))
 print("Protein IDs w GB (z translation):    ", len(gb_ids_with_translation))
 print("Protein IDs w GB (bez translation):  ", len(gb_ids_without_translation))
 
-# --- 3. Porównanie ---
+# 3. Comparison
 missing_in_faa = gb_ids_with_translation - faa_ids
 extra_in_faa   = faa_ids - gb_ids
 
 print("\n[RESULTS]")
-print("CDS z translation, KTÓRYCH NIE MA w FASTA:", len(missing_in_faa))
-print("Protein IDs w FASTA, których nie ma w .gb:", len(extra_in_faa))
+print("CDS with a translation missing from the FASTA:", len(missing_in_faa))
+print("Protein ids in the FASTA absent from the .gb:", len(extra_in_faa))
 
-# próbki
-print("\nPrzykładowe brakujące (max 20):")
+# a sample
+print("\nExamples of the missing (up to 20):")
 for x in list(missing_in_faa)[:20]:
     print("  ", x)

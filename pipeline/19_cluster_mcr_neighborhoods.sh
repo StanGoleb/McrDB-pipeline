@@ -5,6 +5,8 @@
 #SBATCH --mem=48G
 #SBATCH -o logs/neighborhoods_%j.out
 #SBATCH -e logs/neighborhoods_%j.err
+#
+# Superseded first pass at neighbourhood grouping, kept for provenance.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

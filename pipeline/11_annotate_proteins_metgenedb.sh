@@ -5,6 +5,8 @@
 #SBATCH -w hpc1
 #SBATCH -o logs/metgenedb_%j.out
 #SBATCH -e logs/metgenedb_%j.err
+#
+# Metal resistance genes by alignment against MetGeneDB.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

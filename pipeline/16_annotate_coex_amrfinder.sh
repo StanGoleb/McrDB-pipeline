@@ -1,18 +1,18 @@
 #!/bin/bash
 #SBATCH -J amr_array_coex
 #SBATCH -w hpc1,hpc3            # Twoje 2 nody
-#SBATCH --array=0-11            # 12 zadań (mieści się w limicie MaxArraySize=1001)
+#SBATCH --array=0-11            # 12 tasks, inside the MaxArraySize limit
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
 #SBATCH -o logs/amrf_%a.out
 #SBATCH -e logs/amrf_%a.err
 
-# 1. Środowisko
+# Environment.
 source config.sh && source "$CONDA_SH"
 conda activate amr_env
 set -e
 
-# 2. Ścieżki i przypisanie listy dla tego zadania
+# Paths, and the batch list this array task is responsible for.
 LIST_ID=$(printf "%02d" $SLURM_ARRAY_TASK_ID)
 MY_LIST="$MGR_ROOT/data/assemblies/split_10k_coex/list_part_${LIST_ID}"
 RESULT_DIR="$MGR_ROOT/data/results/amrfinder_coex"
@@ -21,12 +21,12 @@ BIN="$MGR_ROOT/tools/ncbi-blast-2.13.0+/bin"
 
 mkdir -p "$RESULT_DIR"
 
-# 3. Pętla przetwarzająca listę (to jest kluczowe!)
+# One AMRFinderPlus run per batch.
 while read -r INFA; do
     BASE=$(basename "$INFA" .faa)
     OUTFILE="${RESULT_DIR}/${BASE}_amrf.tsv"
 
-    # Pomijamy, jeśli już zrobione (na wypadek restartu)
+    # Skip a batch that already has output, so a restart resumes.
     if [ -f "$OUTFILE" ]; then
         continue
     fi

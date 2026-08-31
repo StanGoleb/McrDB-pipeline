@@ -4,6 +4,8 @@
 #SBATCH --mem=16G
 #SBATCH -o logs/api_files_%j.out
 #SBATCH -e logs/api_files_%j.err
+#
+# Write the files the application reads.
 
 source config.sh && source "$CONDA_SH"
 conda activate mgr

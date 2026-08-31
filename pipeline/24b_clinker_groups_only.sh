@@ -5,6 +5,8 @@
 #SBATCH --mem=32G
 #SBATCH -o logs/clinker_only_%j.out
 #SBATCH -e logs/clinker_only_%j.err
+#
+# Redraw the clinker figures from slices already on disk.
 
 source config.sh && source "$CONDA_SH"
 conda activate clinkerg

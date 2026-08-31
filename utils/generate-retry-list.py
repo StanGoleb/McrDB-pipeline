@@ -15,6 +15,6 @@ dbg.mkdir(parents=True, exist_ok=True)
    .drop_duplicates()
    .to_csv(dbg/"gb_or_parse_miss.txt", index=False, header=False))
 
-print("[OK] Pliki wejściowe przygotowane w data/debug/:")
+print("[OK] Input files written to data/debug/:")
 print(" - no_ipg_hit.txt")
 print(" - gb_or_parse_miss.txt")

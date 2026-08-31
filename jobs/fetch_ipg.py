@@ -41,7 +41,7 @@ if API_KEY and API_KEY != "YOUR_NCBI_API_KEY":
     PARAMS["api_key"] = API_KEY
 
 # ==============================
-# FUNKCJA LOGUJĄCA
+# Logging
 # ==============================
 def log(msg):
     ts = datetime.now().strftime("[%Y-%m-%d %H:%M:%S]")
@@ -51,7 +51,7 @@ def log(msg):
         f.write(line + "\n")
 
 # ==============================
-# 1 Wyciągnięcie listy ID z FASTA
+# 1. Read the identifier list from the FASTA
 # ==============================
 def get_ids_from_fasta(path):
     ids = []
@@ -63,7 +63,7 @@ def get_ids_from_fasta(path):
 
 log(f"[INIT] Wczytywanie FASTA: {INPUT_FASTA}")
 unique_targets = get_ids_from_fasta(INPUT_FASTA)
-log(f"[INFO] Znaleziono {len(unique_targets):,} unikalnych identyfikatorów")
+log(f"[INFO] {len(unique_targets):,} distinct identifiers")
 
 # ==============================
 # 2 Funkcja do pobierania IPG
@@ -115,13 +115,13 @@ def fetch_batch(ids_batch):
             time.sleep(1 / RATE_LIMIT_PER_SEC)
             return rows
         except Exception as e:
-            log(f"[WARN] Batch {ids_batch[0]}... próba {attempt}/{MAX_RETRIES}: {e}")
+            log(f"[WARN] batch {ids_batch[0]}: attempt {attempt}/{MAX_RETRIES} failed: {e}")
             time.sleep(2 * attempt)
-    log(f"[FAIL] Batch {ids_batch[0]} nieudany po {MAX_RETRIES} próbach")
+    log(f"[FAIL] batch {ids_batch[0]} gave up after {MAX_RETRIES} attempts")
     return []
 
 # ==============================
-# 3 Główna pętla pobierania
+# 3. Fetch loop
 # ==============================
 batches = [unique_targets[i:i + BATCH] for i in range(0, len(unique_targets), BATCH)]
 log(f"[INFO] Podzielono na {len(batches)} batchy (rozmiar={BATCH})")
@@ -133,17 +133,17 @@ with ThreadPoolExecutor(MAX_WORKERS) as ex:
         batch_rows = fut.result()
         all_rows.extend(batch_rows)
         if i % 10 == 0 or i == len(futs):
-            log(f"[PROG] {i}/{len(batches)} batchy zakończonych ({len(all_rows)} rekordów)")
+            log(f"[PROG] {i}/{len(batches)} batches done ({len(all_rows)} records)")
 
 # ==============================
-# 4 Zapis wyników
+# 4. Write the result
 # ==============================
 df_ipg = pd.DataFrame(all_rows).drop_duplicates().reset_index(drop=True)
 for c in ("start", "stop"):
     if c in df_ipg:
         df_ipg[c] = pd.to_numeric(df_ipg[c], errors="coerce")
 
-log(f"[DONE] Zebrano {len(df_ipg):,} rekordów IPG")
+log(f"[DONE] collected {len(df_ipg):,} IPG records")
 
 df_ipg.to_csv(f"{OUT_PREFIX}.csv", index=False)
 df_ipg.to_json(f"{OUT_PREFIX}.json", orient="records")

@@ -19,17 +19,17 @@ def log(msg):
     print(line, flush=True)
     with open(LOG, "a") as f: f.write(line + "\n")
 
-log(f"[INIT] Start adnotacji nuccore (TPA + taksonomia + długość)")
+log(f"[INIT] Annotating nuccore: TPA flag, taxonomy, length")
 log(f"[INFO] Odczyt meta: {NUCCORE_META}")
 meta = pd.read_parquet(NUCCORE_META)
-log(f"[INFO] {len(meta):,} rekordów meta")
+log(f"[INFO] {len(meta):,} metadata records")
 
 log(f"[INFO] Odczyt IPG: {IPG_DEDUP}")
 ipg = pd.read_parquet(IPG_DEDUP)
 ipg = ipg[["nucleotide","organism","taxid","strain"]].drop_duplicates("nucleotide")
-log(f"[INFO] {len(ipg):,} unikalnych nukleotydów w IPG")
+log(f"[INFO] {len(ipg):,} distinct nucleotides in the IPG set")
 
-# --- TPA flagowanie na podstawie genbanków ---
+# TPA flag, read from the GenBank records
 pat_tpa = re.compile(r'(?:\bTPA\b|TPA:|Third\s+Party\s+Annotation)', re.IGNORECASE)
 rows = []
 gb_files = list(GB_DIR.glob("**/*.gb"))
@@ -56,7 +56,7 @@ for gb in gb_files:
 df_tpa = pd.DataFrame(rows).drop_duplicates("nucleotide")
 log(f"[INFO] TPA znaleziono w {df_tpa['is_tpa'].sum():,} sekwencjach")
 
-# --- połączenie wszystkich metadanych ---
+# Merge the metadata sources
 meta_full = (
     meta.merge(ipg, on="nucleotide", how="left")
         .merge(df_tpa, on="nucleotide", how="left")
@@ -65,16 +65,16 @@ meta_full = (
 meta_full["is_tpa"] = meta_full["is_tpa"].fillna(False)
 meta_full["length"] = meta_full["length"].astype(int)
 
-log(f"[INFO] Po scaleniu: {len(meta_full):,} rekordów")
+log(f"[INFO] {len(meta_full):,} records after the merge")
 tpa_count = meta_full["is_tpa"].sum()
 log(f"[INFO] Oznaczono {tpa_count:,} sekwencji jako TPA ({tpa_count/len(meta_full):.2%})")
 
-# --- zapis pełny i TPA-free ---
+# Write both the full table and the TPA-free one
 out_full = OUT_DIR / "nuccore_meta_annotated.parquet"
 out_tpa_free = OUT_DIR / "nuccore_meta_TPA_free.parquet"
 
 meta_full.to_parquet(out_full, index=False)
 meta_full[~meta_full["is_tpa"]].to_parquet(out_tpa_free, index=False)
 
-log(f"[SAVED] {out_full.name} (pełne) / {out_tpa_free.name} (TPA-free)")
-log("[DONE] Adnotacja nuccore zakończona.")
+log(f"[SAVED] {out_full.name} (all) and {out_tpa_free.name} (TPA removed)")
+log("[DONE] nuccore annotation complete")

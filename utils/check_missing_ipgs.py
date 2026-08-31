@@ -5,7 +5,7 @@ import pandas as pd
 
 ROOT = Path("/nfs/users/sgol/mgr")
 
-# --- 1) Wczytaj listę ID z MMseqs ---
+# 1. Read the identifier list from the MMseqs results
 mmseqs_ids = []
 with open(ROOT / "data/mmseqs/processed/mmseqs_targets.faa") as f:
     for line in f:
@@ -29,17 +29,17 @@ df_ids = pd.DataFrame({"id": mmseqs_ids})
 df_ids["id_nover"] = df_ids["id"].map(strip_ver)
 df_ids["kind"] = df_ids["id"].map(id_kind)
 
-# --- 2) Wczytaj IPG (raw), sprawdź obecność i nucleotide ---
+# 2. Read the raw IPG table and check presence and nucleotide
 ipg = pd.read_parquet(ROOT / "data/ipg/raw/ipg_full.parquet")
 ipg["has_nuc"] = ipg["nucleotide"].notna() & (ipg["nucleotide"].astype(str) != "")
 
-# obecność w IPG po query_accession
+# presence in IPG, by query_accession
 in_ipg = ipg.groupby("query_accession").agg(
     ipg_present=("query_accession", "size"),
     ipg_has_nuc=("has_nuc", "any"),
 ).reset_index().rename(columns={"query_accession": "id"})
 
-# też sprawdź po wersji bez sufiksu (gdyby MMseqs / IPG różniły się kropką-wersją)
+# also without the version suffix, in case the two differ only there
 ipg["q_nover"] = ipg["query_accession"].astype(str).map(strip_ver)
 in_ipg_nover = (
     ipg.groupby("q_nover").agg(ipg_present_nover=("q_nover", "size"),
@@ -47,7 +47,7 @@ in_ipg_nover = (
       .reset_index().rename(columns={"q_nover": "id_nover"})
 )
 
-# --- 3) Wczytaj CDS i sprawdź dopasowania protein_id ---
+# 3. Read the CDS table and match on protein_id
 cds = pd.read_parquet(ROOT / "data/assemblies/parsed/cds_features.parquet")
 cds["protein_id"] = cds["protein_id"].astype(str)
 cds["protein_id_nover"] = cds["protein_id"].map(strip_ver)
@@ -58,20 +58,20 @@ ids_in_cds_nover = set(cds["protein_id_nover"].unique())
 df_ids["cds_exact"] = df_ids["id"].isin(ids_in_cds_exact)
 df_ids["cds_nover"] = df_ids["id_nover"].isin(ids_in_cds_nover)
 
-# --- 4) Połącz wszystko w jeden raport ---
+# 4. Join into one report
 rep = (
     df_ids
     .merge(in_ipg, on="id", how="left")
     .merge(in_ipg_nover, on="id_nover", how="left")
 )
 
-# wypełnij NaN -> False/0
+# fill NaN with False or 0
 for col in ["ipg_present", "ipg_present_nover"]:
     rep[col] = rep[col].fillna(0).astype(int)
 for col in ["ipg_has_nuc", "ipg_has_nuc_nover", "cds_exact", "cds_nover"]:
     rep[col] = rep[col].fillna(False)
 
-# --- 5) Zdefiniuj powód „utraty” dla tych, które nie trafiły do CDS (nawet po nover) ---
+# 5. Why a record never reached the CDS table
 def reason(row):
     if row["cds_exact"] or row["cds_nover"]:
         return "OK_in_CDS"
@@ -84,13 +84,13 @@ def reason(row):
 
 rep["reason"] = rep.apply(reason, axis=1)
 
-# --- 6) Statystyki ogólne ---
+# 6. Summary
 total = len(rep)
 ok_in_cds = (rep["reason"]=="OK_in_CDS").sum()
 print(f"[SUM] MMseqs ID: {total}")
 print(f"[SUM] W CDS (exact/nover): {ok_in_cds} ({ok_in_cds/total:.2%})")
 
-print("\n[REASONS] liczebności:")
+print("\n[REASONS] counts:")
 print(rep["reason"].value_counts())
 
 print("\n[REASONS by kind] (Top):")

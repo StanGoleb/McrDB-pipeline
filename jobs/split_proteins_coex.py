@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 import os
 """
-Dzieli nuccore_proteins.faa na pliki po MAX_PROTEINS białek,
-następnie rozdziela listę plików na N_PARTS list dla array joba.
+Splits nuccore_proteins.faa into files of MAX_PROTEINS sequences, then divides
+the file list into N_PARTS lists, one per array task.
 """
 
 import math
@@ -17,9 +17,9 @@ N_PARTS      = 12
 
 BATCH_DIR.mkdir(parents=True, exist_ok=True)
 
-print(f"[INFO] Wejście: {INPUT_FAA}")
-print(f"[INFO] Wyjście: {BATCH_DIR}")
-print(f"[INFO] Max białek na plik: {MAX_PROTEINS}, parts: {N_PARTS}")
+print(f"[INFO] input:  {INPUT_FAA}")
+print(f"[INFO] output: {BATCH_DIR}")
+print(f"[INFO] up to {MAX_PROTEINS} proteins per file, {N_PARTS} parts")
 
 # ── Krok 1: split FAA ──────────────────────────────────────────────────────
 batch_files = []
@@ -44,7 +44,7 @@ with INPUT_FAA.open() as fh:
 if out_f:
     out_f.close()
 
-print(f"[INFO] Pliki batch: {len(batch_files):,}  (białek łącznie: {count:,})")
+print(f"[INFO] {len(batch_files):,} batch files, {count:,} proteins in total")
 
 # ── Krok 2: all_batches.txt ────────────────────────────────────────────────
 all_batches_file = OUT_DIR / "all_batches.txt"
@@ -61,6 +61,6 @@ for i in range(N_PARTS):
     with out_path.open("w") as f:
         for p in chunk:
             f.write(str(p) + "\n")
-    print(f"[INFO] list_part_{i:02d}: {len(chunk):,} plików")
+    print(f"[INFO] list_part_{i:02d}: {len(chunk):,} files")
 
-print("[DONE] Split zakończony.")
+print("[DONE] split complete")
