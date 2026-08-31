@@ -16,9 +16,14 @@ what a number means belongs here; edits to wording do not.
   deduplicated IPG table, which carries their coordinates, so the neighbourhood
   analysis sees the same candidate set as the classification does.
 
-  Flanking proteins go from 295,505 to 335,851 over 32,680 contigs rather than
-  28,027, and 95% of the candidates now carry a gene neighbourhood. The grouping
-  is 6,746 arrangements over 1,384 groups, against 5,887 over 1,268.
+  A second gap sat beside it: records with no assembly accession are filed under
+  NO_ASM rather than under a GCA_/GCF_ directory and are absent from
+  nuc_core_to_assembly.json, so the lookup skipped all 2,245 of them.
+
+  With both closed, flanking proteins go from 295,505 to 364,205 over 34,925 of
+  the 34,926 mcr contigs, and 97% of the candidates carry a gene neighbourhood.
+  The grouping is 7,641 arrangements over 1,539 groups, against 5,887 over
+  1,268.
 
   Using the coordinates also removes the protein-id lookup entirely, so the
   earlier failure where an mcr gene with no `protein_id` swallowed a whole
