@@ -143,10 +143,10 @@ sbatch pipeline/01_run_mmseqs.sh
 Każdy etap uruchamiaj **z katalogu głównego repozytorium**, żeby `source
 config.sh`, względne ścieżki `logs/` i `python3 jobs/...` się rozwiązywały.
 
-`docs/usage.md` opisuje uruchamianie etapu, zasoby, o które każdy prosi, i
-wznawianie przerwanego przebiegu. `docs/output.md` mówi, co każdy etap zapisuje i
-gdzie. `CITATIONS.md` wymienia narzędzia z wersjami i publikacjami, `DATA.md`
-układ danych i zewnętrzne bazy, a `CHANGELOG.md` co i kiedy się zmieniło.
+`docs/usage.pl.md` opisuje uruchamianie etapu, zasoby, o które każdy prosi, i
+wznawianie przerwanego przebiegu. `docs/output.pl.md` mówi, co każdy etap zapisuje i
+gdzie. `CITATIONS.pl.md` wymienia narzędzia z wersjami i publikacjami, `DATA.md`
+układ danych i zewnętrzne bazy, a `CHANGELOG.pl.md` co i kiedy się zmieniło.
 
 ## Wymagania
 
@@ -233,7 +233,7 @@ po jego etapie.
 
 ## Cytowanie
 
-`CITATIONS.md` wymienia każde narzędzie z wersją i publikacją źródłową. Jeśli
+`CITATIONS.pl.md` wymienia każde narzędzie z wersją i publikacją źródłową. Jeśli
 korzystasz z baz, które ten pipeline produkuje, cytuj proszę także narzędzia.
 
 ## Licencja
@@ -243,4 +243,4 @@ Kod w tym repozytorium jest na licencji MIT, patrz `LICENSE`.
 Dane, które powstają, nie są nią objęte. Pochodzą z NCBI (nr, RefSeq, GenBank,
 Identical Protein Groups, BioSample) oraz z baz referencyjnych wymienionych w
 `DATA.md`, a każda z nich ma własne warunki. Narzędzia cytuj tak, jak podaje
-`CITATIONS.md`.
+`CITATIONS.pl.md`.
