@@ -18,7 +18,7 @@
 # Run this AFTER stage 23, not alongside it. It reads flank_proteins.faa, so a
 # sweep started before stage 23 rewrites that file measures the previous window
 # and quietly describes data that is no longer shipped: that is how the published
-# table came to report 4,703 arrangements against the 6,109 the database holds.
+# table came to report 4,703 arrangements against the 7,641 the database holds.
 #
 # The counts here are not directly comparable with the ones in the database.
 # group_neighborhoods.py runs a further merge over groups whose seeds clear the
