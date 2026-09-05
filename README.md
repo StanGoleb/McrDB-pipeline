@@ -200,9 +200,8 @@ Database build stages (17, 18, 18b, 31) rewrite their output and can be repeated
 ### Changing the neighbourhood window
 
 `FLANK_BP` in `config.sh` is how far either side of an mcr gene counts as its
-neighbourhood, at 10 kb. It is read by the flank extraction, the orthologue
-clustering and the clinker slices alike, so a locus means the same thing at
-every step. Changing it means re-running stage 07 and everything downstream.
+neighbourhood, at 10 kb. Read by the flank extraction, the orthologue clustering and the clinker slices.
+Changing it means re-running stage 07 and everything downstream.
 
 ### Reproducing the published databases
 

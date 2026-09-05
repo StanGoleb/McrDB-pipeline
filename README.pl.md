@@ -204,9 +204,8 @@ i można je powtórzyć.
 ### Zmiana okna sąsiedztwa
 
 `FLANK_BP` w `config.sh` określa, jak daleko po obu stronach genu mcr sięga jego
-sąsiedztwo — 10 kb. Czytają je tak samo ekstrakcja flanków, klastrowanie ortologów
-i wycinki dla clinkera, więc locus znaczy to samo na każdym kroku. Zmiana oznacza
-ponowne uruchomienie etapu 07 i wszystkiego poniżej.
+sąsiedztwo — 10 kb. Czytają je ekstrakcja flanków, klastrowanie ortologów i wycinki dla clinkera.
+Zmiana oznacza ponowne uruchomienie etapu 07 i wszystkiego poniżej.
 
 ### Odtworzenie opublikowanych baz
 
