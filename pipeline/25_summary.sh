@@ -6,7 +6,7 @@
 #SBATCH -o logs/summary_%j.out
 #SBATCH -e logs/summary_%j.err
 
-# Recomputes every number and figure in SUMMARY.md straight from the databases.
+# Recomputes every reported number and figure straight from the databases.
 # MCRDB_DATA_DIR must point at a directory holding proteins.sqlite, genomes.sqlite
 # and mmseqs_index.sqlite together (the directory the web application mounts).
 source config.sh && source "$CONDA_SH"

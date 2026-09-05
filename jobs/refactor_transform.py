@@ -4,8 +4,6 @@
 Pipeline: dedup -> normalize (host, date) -> mint stable mcrdb_id -> prefix columns.
 Operates on a pandas DataFrame with the *current* proteins column names; can also
 be run standalone against proteins.sqlite for validation.
-
-See REFACTOR_PLAN.md for the agreed decisions.
 """
 import argparse
 import hashlib
