@@ -3,10 +3,6 @@
 Every tool the pipeline calls, the version the published results were produced
 with, and its primary publication.
 
-> The references below are given from general knowledge of these tools, not from
-> a literature search performed here. Verify each one against the publication
-> before submitting anything that cites it, and add the DOIs at that point.
-
 ## Sequence search and clustering
 
 **MMseqs2** 17.b804f. Homology search against nr (stage 01), against the

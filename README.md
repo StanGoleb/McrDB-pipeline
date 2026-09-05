@@ -1,89 +1,73 @@
 # McrDB pipeline
 
-A reproducible pipeline that builds the databases behind **MCRDB**, a catalogue of
-mobile colistin resistance (*mcr*) genes and their genomic context.
+Builds the databases behind **MCRDB**, a catalogue of mobile colistin resistance
+(*mcr*) genes and their genomic context. Searches NCBI from the MCR reference
+prototypes, recovers each homologue's genome, annotates the contig and the genes
+around it, deduplicates to one row per observation, and writes SQLite.
 
-Starting from the MCR reference prototypes, it searches NCBI for homologues,
-recovers the genome each homologue sits in, annotates the contig and the genes
-around it with a panel of tools, reduces the result to one row per real
-biological observation, and writes the SQLite databases the web application
-serves.
+The web application is a separate repository (McrDB-app).
 
-The web application lives in a separate repository (McrDB-app). The thesis
-write-up is kept with the thesis, not here.
-
-## What it produces
+## Outputs
 
 | file | contents |
 |------|----------|
-| `proteins.sqlite` | one row per deduplicated mcr protein record, with its family and subfamily call, closest reference, host taxonomy, geography and collection date |
-| `genomes.sqlite` | contigs, assemblies, annotation hits, the windowed CDS table the gene maps are drawn from, neighbourhood groups and their variants, genomic islands |
-| `mmseqs_index.sqlite` | every alignment of every record against the reference prototypes, for the identity and coverage filters |
+| `proteins.sqlite` | one row per deduplicated mcr protein record: family and subfamily call, closest reference, host taxonomy, geography, collection date |
+| `genomes.sqlite` | contigs, assemblies, annotation hits, windowed CDS table, neighbourhood groups and variants, genomic islands |
+| `mmseqs_index.sqlite` | every alignment against the 116 reference prototypes |
 | `clinker_groups/` | one interactive locus comparison figure per neighbourhood group |
 
-`DATA.md` records where these sit, how large the intermediates are, and which
-external reference databases you must supply.
-
-## Pipeline summary
+## Pipeline
 
 ![The pipeline as a directed graph](docs/figures/fig27_pipeline.png)
 
-Stages are nodes, the data passing between them are edges, and the phases below
-are the clusters. Regenerate it with `python3 utils/make_pipeline_figure.py
-docs/figures` after adding or moving a stage.
-
-Stages are numbered and run from the repository root. Each is a SLURM batch
-script that sources `config.sh`, activates its conda environment, and calls the
-Python in `jobs/`. The number is the order, not a dependency graph: the phases
-below are sequential, and stages inside a phase are independent unless stated.
+Stages are numbered SLURM scripts, run from the repository root. Each sources
+`config.sh`, activates its conda environment and calls Python in `jobs/`. The
+number is the order; phases are sequential, stages within a phase independent
+unless stated. Regenerate the figure with
+`python3 utils/make_pipeline_figure.py docs/figures`.
 
 ### 1. Collecting the records
 
-| stage | tool | what it does | key parameters |
-|-------|------|--------------|----------------|
-| `01_run_mmseqs` | MMseqs2 | search the MCR reference prototypes against NCBI nr | sensitivity `-s 7.5`, `--min-seq-id 0.4`, `-c 0.7` in coverage mode 1 |
-| `02_fetch_proteins` | NCBI eutils | pull the sequence of every hit | |
-| `03_fetch_ipg` | NCBI eutils | pull each protein's Identical Protein Group, which links one protein to every genome carrying it | |
-| `04_dedup_ipg` | | collapse coordinate redundancy inside one assembly | conservative; see Deduplication below |
-| `05_fetch_nuccore_coex` | NCBI eutils | fetch the GenBank record of every carrying contig | |
-| `06_parse_nuccore_coex` | Biopython | parse contig metadata and CDS out of those records | |
-| `07_extract_mcr_flanks` | | cut the region around each mcr gene | `FLANK_BP`, 10 kb either side |
+| stage | tool | what it does | parameters |
+|-------|------|--------------|------------|
+| `01_run_mmseqs` | MMseqs2 | search MCR prototypes against nr | `-s 7.5 --min-seq-id 0.4 -c 0.7`, cov-mode 1 |
+| `02_fetch_proteins` | NCBI eutils | sequence of every hit | |
+| `03_fetch_ipg` | NCBI eutils | Identical Protein Group per protein | |
+| `04_dedup_ipg` | | collapse coordinate redundancy within an assembly | see Deduplication |
+| `05_fetch_nuccore_coex` | NCBI eutils | GenBank record of every carrying contig | |
+| `06_parse_nuccore_coex` | Biopython | contig metadata and CDS | |
+| `07_extract_mcr_flanks` | | region around each mcr gene | `FLANK_BP` = 10 kb either side |
 | `08_annotate_nuccore_meta` | | normalise contig and source metadata | |
-| `26_fetch_biosample` | NCBI eutils | add the BioSample attributes: host, isolation source, geography, collection date | |
+| `26_fetch_biosample` | NCBI eutils | host, isolation source, geography, collection date | |
 
-The search threshold at stage 01 is deliberately permissive. It defines the
-candidate set; the family call is made later, at stage 14, against the reference
-prototypes rather than against nr.
+Stage 01 defines the candidate set. The family call is made at stage 14 against
+the reference prototypes.
 
 ### 2. Annotating the genomic context
 
-| stage | tool | what it does | key parameters |
-|-------|------|--------------|----------------|
-| `09_annotate_contigs_genomad` | geNomad | chromosome, plasmid or virus per contig | `end-to-end`, 24 threads |
-| `09_annotate_contigs_mobsuite` | MOB-suite | replicon type, relaxase, mate-pair formation system | |
+| stage | tool | what it does | parameters |
+|-------|------|--------------|------------|
+| `09_annotate_contigs_genomad` | geNomad | chromosome / plasmid / virus per contig | `end-to-end`, 24 threads |
+| `09_annotate_contigs_mobsuite` | MOB-suite | replicon type, relaxase, MPF system | |
 | `09_annotate_contigs_tncomp` | TnComp_finder | transposons and insertion sequences | |
-| `10_extract_proteins_from_gb_coex`, `10_split_proteins_coex` | | shard the CDS proteins into batches of 10,000 | |
+| `10_extract_proteins_from_gb_coex`, `10_split_proteins_coex` | | shard CDS proteins | batches of 10,000 |
 | `11_annotate_proteins_amrfinder` | AMRFinderPlus | resistance genes | protein mode `-p` |
-| `11_annotate_proteins_metgenedb` | MMseqs2 | metal resistance genes, by search against MetGeneDB | |
+| `11_annotate_proteins_metgenedb` | MMseqs2 | metal resistance genes vs MetGeneDB | |
 | `11_annotate_proteins_methmm` | HMMER `hmmsearch` | metal resistance profiles | `-E 1e-5` |
 | `11_annotate_proteins_eggnog` | eggNOG-mapper | orthology and functional categories | |
-| `16_annotate_coex_*` | | repeat AMRFinderPlus, MetGeneDB and MetHMM over the co-occurring contigs of the same assemblies | identical thresholds to stage 11 |
+| `16_annotate_coex_*` | | stages 11 repeated over co-occurring contigs | identical thresholds |
 | `27_annotate_islands_dimob` | IslandPath-DIMOB | genomic islands on chromosomal contigs | |
-| `33_parse_eggnog` | | reduce the eggNOG output to the joinable fields | |
+| `33_parse_eggnog` | | reduce eggNOG output to joinable fields | |
 
 ### 3. Classifying each record
 
-| stage | tool | what it does | key parameters |
-|-------|------|--------------|----------------|
-| `12_extract_dedup_seqs` | | collect the distinct sequences | |
-| `13_AllVs116_mmseqs2` | MMseqs2 | align every distinct sequence against all 116 reference prototypes | `--alignment-mode 3`, global alignment |
-| `14_add_closest_ref_mmseqs` | | turn those alignments into the closest-reference call each record carries | |
-| `14_annotate_ipg_dbsource` | | tag the database each accession came from | |
-| `15_multicds_assembly_check` | | list rows sharing an assembly or nucleotide accession, for inspection by hand | not part of a standard run |
-
-Stage 13 uses a global alignment because the question is which prototype a
-sequence *is*, not which region of it matches. A local alignment would let a
-conserved domain carry a call the whole protein does not support.
+| stage | tool | what it does | parameters |
+|-------|------|--------------|------------|
+| `12_extract_dedup_seqs` | | distinct sequences | |
+| `13_AllVs116_mmseqs2` | MMseqs2 | every distinct sequence against 116 prototypes | `--alignment-mode 3`, global |
+| `14_add_closest_ref_mmseqs` | | closest-reference call per record | |
+| `14_annotate_ipg_dbsource` | | source database per accession | |
+| `15_multicds_assembly_check` | | rows sharing an assembly or nucleotide accession | not part of a standard run |
 
 ### 4. Building the databases
 
@@ -92,63 +76,41 @@ conserved domain carry a call the whole protein does not support.
 | `17_build_protein_database`, `17_build_genome_database` | assemble the tables |
 | `18b_refactor_proteins` | sequence-level deduplication, host and date normalisation, stable `mcrdb_id` |
 | `18_build_sqlite_db`, `18_build_api_files` | write what the application reads |
-| `31_build_contig_cds` | build the windowed CDS table the gene maps are drawn from |
+| `31_build_contig_cds` | windowed CDS table for the gene maps |
 
 ### 5. Gene neighbourhoods
 
-| stage | tool | what it does | key parameters |
-|-------|------|--------------|----------------|
-| `23_flankseq_cluster` | MMseqs2 `easy-cluster` | cluster the flanking proteins into gene families by sequence | `--min-seq-id 0.5 -c 0.8 --cov-mode 0` |
-| `37_flankseq_cluster_levels` | MMseqs2 `easy-cluster` | the same clustering at four identity levels, so the viewer can choose how similar two genes must be to be drawn as one | `--min-seq-id 0.6 / 0.7 / 0.8 / 0.9`, `-c 0.8 --cov-mode 0` |
-| `23b_group_neighborhoods` | | reduce loci to distinct arrangements and group them by shared family content | |
-| `24_clinker_groups` | clinker | one comparison figure per group | up to 30 variants per figure |
-| `35_clinker_groups_full` | clinker | uncapped figures for the twenty groups stage 24 truncates | |
-| `34_flankseq_threshold_sweep` | MMseqs2 | re-run the chain across a range of both thresholds, so neither is taken on trust | `--min-seq-id` 0.3 to 0.9 |
-| `36_bigscape` | BiG-SCAPE | cross-check the grouping against an independent method | |
+| stage | tool | what it does | parameters |
+|-------|------|--------------|------------|
+| `23_flankseq_cluster` | MMseqs2 `easy-cluster` | cluster flanking proteins into gene families | `--min-seq-id 0.5 -c 0.8 --cov-mode 0` |
+| `37_flankseq_cluster_levels` | MMseqs2 `easy-cluster` | the same at four identity levels | `--min-seq-id 0.6 / 0.7 / 0.8 / 0.9` |
+| `23b_group_neighborhoods` | | loci to distinct arrangements, grouped by shared family content | Jaccard 0.5 |
+| `24_clinker_groups` | clinker | one comparison figure per group | `CLINKER_TOP_GROUPS` = 150, up to 30 variants per figure |
+| `35_clinker_groups_full` | clinker | uncapped figures for groups above 30 variants | |
+| `34_flankseq_threshold_sweep` | MMseqs2 | the chain re-run across both thresholds | `--min-seq-id` 0.3 – 0.9, Jaccard 0.3 / 0.5 / 0.7 |
+| `36_bigscape` | BiG-SCAPE | independent grouping, as a cross-check | |
 
-Gene families here are defined by sequence, not by annotation text. Two genes
-described as "IS26 transposase" and "transposase IS26" are the same family only
-if their sequences say so.
+Gene families are defined by sequence, not by annotation text.
 
 ### 6. Further analyses
 
-| stage | tool | question it answers |
-|-------|------|---------------------|
+| stage | tool | question |
+|-------|------|----------|
 | `22_vcontact` | vConTACT2 | do the contigs geNomad calls virus correspond to described phage taxa |
-| `32_vcontact_plasmids` | vConTACT2 | does mcr ever ride a phage-plasmid, which the virus-only run would never look at |
-| `28_fetch_parse_candidate_cds` | | gene context for the candidates that carry no family call |
-| `30_parse_gb_missing_cds` | Biopython | CDS for the mcr contigs stage 06 does not read |
+| `32_vcontact_plasmids` | vConTACT2 | does mcr ride a phage-plasmid |
+| `28_fetch_parse_candidate_cds` | | gene context for candidates with no family call |
+| `30_parse_gb_missing_cds` | Biopython | CDS for mcr contigs stage 06 does not read |
 | `25_summary` | | recompute every reported number and figure from the databases |
-| `29_compress_gb_archive` | | keep the GenBank archive compressed |
+| `29_compress_gb_archive` | | compress the GenBank archive |
 
-Stages `19`, `20` and `21` are earlier passes at neighbourhood grouping, kept for
-provenance and not part of a run.
-
-**The coex branch.** Stages tagged *coex* handle contigs carrying more than one
-*mcr* gene. It is part of the standard run, not an option.
-
-## Quick start
-
-```bash
-git clone https://github.com/StanGoleb/McrDB-pipeline.git
-cd McrDB-pipeline
-cp .env.example .env          # then edit MGR_ROOT, NCBI_API_KEY, EDIRECT_EMAIL, the *_DB paths and CONDA_SH
-sbatch pipeline/01_run_mmseqs.sh
-```
-
-Run every stage **from the repository root**, so that `source config.sh`, the
-relative `logs/` paths and `python3 jobs/...` all resolve.
-
-`docs/usage.md` covers running a stage, the resources each one asks for, and how
-to resume a partial run. `docs/output.md` says what each stage writes and where.
-`CITATIONS.md` lists every tool with its version and publication, `DATA.md` the
-data layout and the external databases, and `CHANGELOG.md` what has changed and
-when.
+Stages `19`–`21` are superseded neighbourhood grouping, kept for provenance and
+not part of a run. Stages tagged *coex* handle contigs carrying more than one
+mcr gene and are part of the standard run.
 
 ## Requirements
 
-SLURM, and conda environments holding the following. Versions are those the
-published results were produced with.
+SLURM and the following conda environments. Versions are those the published
+results were produced with.
 
 | environment | software | version |
 |-------------|----------|---------|
@@ -169,74 +131,172 @@ published results were produced with.
 | `vcontact2` | vConTACT2 | 0.11.3 |
 | `islandpath` | IslandPath-DIMOB | 1.0.6 |
 
-External reference databases (nr, AMRFinderPlus, MetGeneDB, MOB-suite, eggNOG,
-geNomad, MetHMM) are not produced here and are referenced through `*_DB`
-variables in `.env`. `DATA.md` lists them and what to download.
+### `.env`
+
+`cp .env.example .env`, then fill in:
+
+| variable | value |
+|----------|-------|
+| `MGR_ROOT` | project root holding `data/`, `logs/`, `results/`, `tmp/`, `tools/` |
+| `NCBI_API_KEY`, `EDIRECT_EMAIL` | NCBI credentials; without a key the fetch stages run at a third of the throughput |
+| `CONDA_SH` | `<miniconda>/etc/profile.d/conda.sh` |
+| `NR_DB` | NCBI nr as an MMseqs2 database |
+| `AMRFINDER_DB`, `METGENEDB_DB`, `MOBSUITE_DB`, `EGGNOG_DB`, `GENOMAD_DB`, `METHMM_DB` | local copies of the reference databases |
+| `TNCOMP_FINDER`, `BLAST_BIN` | path to `TnComp_finder.py`, and the BLAST+ `bin/` AMRFinderPlus calls |
+
+`.env` is gitignored and holds a real API key. Never commit it.
+
+## Usage
+
+```bash
+cp .env.example .env
+sbatch pipeline/01_run_mmseqs.sh
+```
+
+Run every stage **from the repository root**: `source config.sh`, the relative
+`logs/` paths and `python3 jobs/...` all depend on it. Progress goes to
+`logs/<name>_<jobid>.out`, errors to the matching `.err`.
+
+A full run takes days, most of it in the NCBI fetches (02, 03, 05, 26) and the
+protein annotation (11). The fetch stages are rate-limited by NCBI, so more CPUs
+do not make them faster.
+
+### Resources
+
+Each script carries its own `#SBATCH`. The heaviest:
+
+| stage | CPUs | memory |
+|-------|------|--------|
+| `01_run_mmseqs` | 40 | 500 GB |
+| `06_parse_nuccore_coex`, `07_extract_mcr_flanks` | | 120 GB |
+| `09_annotate_contigs_genomad`, `09_annotate_contigs_mobsuite` | 24 | 120 GB |
+| `11_annotate_proteins_metgenedb`, `11_annotate_proteins_methmm` | 24 | 120 GB |
+| `17_build_*`, `18_build_sqlite_db` | | 120 GB |
+| `23_flankseq_cluster`, `37_flankseq_cluster_levels` | 16 | 64 GB |
+
+Stage 01 needs a large-memory node: it holds an MMseqs2 index of nr.
+
+### Checks
+
+Read-only, seconds, non-zero exit on a gap. Run between stages.
+
+```bash
+python3 checks/check_stage_outputs.py         # any stage: did it leave its output
+python3 checks/check_stage_outputs.py 23 23b  # or named stages
+python3 checks/check_ipg_completeness.py      # after stage 03
+python3 checks/check_nuccore_completeness.py  # after stage 05
+python3 checks/check_parse_consistency.py     # after stage 06
+```
+
+The three named checks read contents. `check_stage_outputs.py` covers the rest
+shallowly: output exists and clears a size floor no real run falls below.
+
+### Resuming
+
+Fetch stages skip accessions already on disk and can be resubmitted. Sharded
+annotation stages (11, 16) work per batch; the batch id is in the log filename.
+Database build stages (17, 18, 18b, 31) rewrite their output and can be repeated.
+
+### Changing the neighbourhood window
+
+`FLANK_BP` in `config.sh` is how far either side of an mcr gene counts as its
+neighbourhood, at 10 kb. It is read by the flank extraction, the orthologue
+clustering and the clinker slices alike, so a locus means the same thing at
+every step. Changing it means re-running stage 07 and everything downstream.
+
+### Reproducing the published databases
+
+Run stages 01–37 in order with the versions above. Stage 25 recomputes every
+reported number and figure from the finished databases.
+
+## Where things are written
+
+Everything under `$MGR_ROOT/data`, none of it in git.
+
+| path | size | nature |
+|------|------|--------|
+| `data/assemblies/` | ~214 GB | raw NCBI assemblies |
+| `data/results/` | ~146 GB | annotation and alignment outputs |
+| `data/nuccore/` | large | fetched GenBank records (`gb/`, `gb_coex/`) |
+| `data/mmseqs/` | ~1.6 GB | MMseqs2 indexes and search results |
+| `data/ipg/` | <0.1 GB | IPG raw and deduplicated tables |
+
+Per stage:
+
+| stage | writes |
+|-------|--------|
+| `01` | `data/mmseqs/raw/` search results against nr |
+| `03`, `04` | `data/ipg/` raw and deduplicated IPG tables |
+| `05` | `data/nuccore/gb_coex/` GenBank per contig, ~288 GB before compression |
+| `07` | `data/results/flanks/` region around each mcr gene |
+| `09` | `data/results/genomad/`, `mobsuite/`, `tncomp/` |
+| `11`, `16` | `data/results/amrfinder/`, `metgenedb/`, `methmm/`, `eggnog/` |
+| `13` | `data/results/AllVs116/mmseqsAllVs116_2.m8` |
+| `23`, `37` | `data/results/neighborhoods/flankseq/` proteins, metadata, clustering at five levels |
+| `23b` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
+| `24`, `35` | `data/results/clinker_groups/`, `clinker_groups_full/` |
+| `27` | `data/results/islands/` |
+| `34` | the grouping recomputed across both thresholds |
+| `25` | the reported numbers and figures |
+
+The geNomad tree carries more than the per-contig class:
+`summary/*_virus_summary.tsv` has `topology` and `coordinates`, saying whether a
+call covers the whole sequence or a region;
+`find_proviruses/*_provirus.tsv` gives that region as `source_seq`, `start`,
+`end`, with `integrases` and `in_seq_edge`.
+
+Only the final SQLite databases are worth backing up. The inputs are
+re-downloadable.
+
+## Curation between pipeline and application
+
+The databases as they leave stage 25 are not what the application serves. The
+scripts under `curation/` in the application repository complete the mcr loci the
+annotation join missed, rebuild the CDS table, load island calls and the
+neighbourhood grouping, derive genus and species, attach the four clustering
+levels, and remove the threefold duplication in the TnComp results. That
+repository documents their order.
+
+## Deduplication
+
+A duplicate is the same biological observation recorded twice: RefSeq/INSDC
+double bookkeeping, or IPG expansion. The same gene in a different isolate is a
+clone and is kept.
+
+Two layers:
+
+1. **IPG layer** — `jobs/dedup_ipg.py`, stage 04. Within one `asm_core` (the
+   numeric core shared by a `GCF_`/`GCA_` pair): where the same locus
+   (`start`, `stop`, `strand`) exists as both RefSeq and GenBank, keep RefSeq;
+   collapse the same locus repeated across WGS contigs of one assembly to one
+   row. A GenBank row is dropped only when its RefSeq twin is in the same group.
+   A different `asm_core` is never collapsed. Rows with no assembly pass through.
+
+2. **Sequence layer** — `jobs/refactor_transform.py`, stage 18b, authoritative.
+   One canonical row per protein sequence and nucleotide core, preferring RefSeq
+   genomic, then INSDC, then RefSeqGene. Collapsed accessions are kept as a JSON
+   cross-reference.
 
 ## Repository layout
 
 ```
-config.sh        single source of paths and credentials; every stage sources it
+config.sh        paths and credentials; every stage sources it
 .env.example     copy to .env (gitignored) and fill in
 pipeline/        numbered SLURM stage scripts, run from the repository root
 jobs/            the Python the stages call
-checks/          fast read-only completeness checks, run between stages
-docs/            usage and output documentation
-archive/         superseded and exploratory scripts, kept for provenance
-utils/           one-off helpers and figure scripts
+checks/          read-only completeness checks
+docs/            pipeline figure, threshold sweep table
+archive/         superseded scripts, kept for provenance
+utils/           helpers and figure scripts
 ```
-
-Data is not in git. See `DATA.md`.
-
-## One window for the whole pipeline
-
-How far either side of an mcr gene counts as its neighbourhood is a single
-value, `FLANK_BP` in `config.sh`, set to 10 kb. The flank extraction, the
-orthologue clustering and the clinker slices all read it, so a locus means the
-same thing at every step. Ten kilobases comfortably contains the composite
-transposon that carries mcr-1 (ISApl1-mcr-1-pap2-ISApl1, about 2.6 kb) together
-with the context around it, and gives a median of nine flanking genes per locus.
-
-## Deduplication
-
-A *duplicate* is the same biological observation recorded more than once, which
-in practice means NCBI's RefSeq and INSDC double bookkeeping, or IPG expansion.
-The same gene in a **different isolate** is a *clone* and is kept. The
-distinction matters: collapsing clones would understate how widespread a gene
-is, and keeping duplicates would overstate it.
-
-Two layers, in order:
-
-1. **IPG layer**, `jobs/dedup_ipg.py` at stage 04, conservative. Within one
-   physical assembly (`asm_core`, the numeric core shared by a `GCF_`/`GCA_`
-   pair): where the same locus exists as both RefSeq and GenBank, keep RefSeq;
-   collapse the same locus repeated across the WGS contigs of one assembly to a
-   single row. A GenBank row is dropped only when its RefSeq twin is present, so
-   no gene is ever lost. A different `asm_core` is a different isolate and is
-   never collapsed. Rows with no assembly pass through untouched.
-
-2. **Sequence layer**, `jobs/refactor_transform.py` at stage 18b, authoritative.
-   Collapses to one canonical row per protein sequence and nucleotide core,
-   preferring RefSeq genomic, then INSDC, then RefSeqGene. Every collapsed
-   accession is preserved as a JSON cross-reference, so nothing is discarded.
-
-## Checks
-
-The scripts in `checks/` are fast, read-only, and exit non-zero on a gap, so a
-run stops at the stage that broke rather than needing a repair pass later. Run
-each one directly after its stage.
 
 ## Citing
 
-`CITATIONS.md` lists every tool with its version and primary publication. If you
-use the databases this pipeline produces, please cite the tools as well as this
-work.
+`CITATIONS.md` lists every tool with its version and primary publication. Cite
+the tools as well as this work.
 
 ## Licence
 
-The code in this repository is under the MIT licence; see `LICENSE`.
-
-The data it produces is not covered by that. It derives from NCBI (nr, RefSeq,
-GenBank, Identical Protein Groups, BioSample) and from the reference databases
-listed in `DATA.md`, each of which carries its own terms. Cite the tools as
-`CITATIONS.md` sets out.
+Code: MIT, see `LICENSE`. The data it produces is not covered by that — it
+derives from NCBI (nr, RefSeq, GenBank, Identical Protein Groups, BioSample) and
+from the reference databases above, each carrying its own terms.
