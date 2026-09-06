@@ -242,10 +242,9 @@ Per etap:
 | `34` | grupowanie przeliczone w zakresie obu progów |
 | `25` | raportowane liczby i figury |
 
-Drzewo geNomada niesie więcej niż klasę per kontig:
-`summary/*_virus_summary.tsv` ma `topology` i `coordinates`, mówiące, czy wywołanie
-obejmuje całą sekwencję, czy region; `find_proviruses/*_provirus.tsv` podaje ten
-region jako `source_seq`, `start`, `end`, wraz z `integrases` i `in_seq_edge`.
+Poza klasą per kontig `summary/*_virus_summary.tsv` niesie `topology`
+i `coordinates` (cała sekwencja czy region), a `find_proviruses/*_provirus.tsv`
+ten region jako `source_seq`, `start`, `end`, `integrases`, `in_seq_edge`.
 
 Kopii zapasowej warte są tylko finalne bazy SQLite. Wejścia da się pobrać ponownie.
 

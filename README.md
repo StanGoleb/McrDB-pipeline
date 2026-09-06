@@ -238,11 +238,9 @@ Per stage:
 | `34` | the grouping recomputed across both thresholds |
 | `25` | the reported numbers and figures |
 
-The geNomad tree carries more than the per-contig class:
-`summary/*_virus_summary.tsv` has `topology` and `coordinates`, saying whether a
-call covers the whole sequence or a region;
-`find_proviruses/*_provirus.tsv` gives that region as `source_seq`, `start`,
-`end`, with `integrases` and `in_seq_edge`.
+Beyond the per-contig class, `summary/*_virus_summary.tsv` carries `topology`
+and `coordinates` (whole sequence or a region) and `find_proviruses/*_provirus.tsv`
+that region as `source_seq`, `start`, `end`, `integrases`, `in_seq_edge`.
 
 Only the final SQLite databases are worth backing up. The inputs are
 re-downloadable.
