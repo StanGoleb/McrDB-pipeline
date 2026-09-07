@@ -23,7 +23,7 @@ import csv, os
 from pathlib import Path
 from collections import defaultdict, Counter
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 ND = ROOT / "data" / "results" / "neighborhoods"
 
 CLUST = str(ND / "flankseq" / "clust_cluster.tsv")

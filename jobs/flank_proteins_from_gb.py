@@ -25,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 from Bio import SeqIO
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 IPG = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
 NUC2ASM = ROOT / "data" / "nuccore" / "nuc_core_to_assembly.json"
 GBROOTS = [ROOT / "data" / "nuccore" / "gb", ROOT / "data" / "nuccore" / "gb_patch", ROOT / "data" / "nuccore" / "gb_coex"]

@@ -9,7 +9,7 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 ND = ROOT / "data/results/neighborhoods"
 CLUST = os.environ["CLUST"]
 JACCARD = float(os.environ["JACCARD"])

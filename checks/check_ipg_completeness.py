@@ -6,7 +6,7 @@ record, and reports how aggressive the dedup will be. Exits non-zero on a gap so
 the pipeline STOPS here instead of silently carrying missing lineages forward
 (this is the single-pass replacement for the old back-and-forth audit phase).
 
-    python3 checks/check_ipg_completeness.py        # uses $MGR_ROOT defaults
+    python3 checks/check_ipg_completeness.py        # uses $MCRDB_ROOT defaults
 """
 import argparse
 import os
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(os.environ.get("MGR_ROOT", "."))
+ROOT = Path(os.environ.get("MCRDB_ROOT", "."))
 
 
 def read_accessions(path):

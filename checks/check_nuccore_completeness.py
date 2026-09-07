@@ -5,7 +5,7 @@ Confirms that every nucleotide in the deduped IPG set actually has a fetched
 GenBank file on disk. Writes the missing accessions grouped by assembly (so the
 re-fetch is targeted) and exits non-zero if anything is missing.
 
-    python3 checks/check_nuccore_completeness.py --gb-dir $MGR_ROOT/data/nuccore/gb_coex
+    python3 checks/check_nuccore_completeness.py --gb-dir $MCRDB_ROOT/data/nuccore/gb_coex
 """
 import argparse
 import os
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(os.environ.get("MGR_ROOT", "."))
+ROOT = Path(os.environ.get("MCRDB_ROOT", "."))
 
 
 def main():

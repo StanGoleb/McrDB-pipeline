@@ -10,7 +10,7 @@ Outputs: data/results/vcontact/mcr_virus_proteins.faa
 import os, csv, sys
 from pathlib import Path
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 CONTIGS = ROOT / "data" / "results" / "neighborhoods" / "mcr_virus_contigs.txt"
 FAA = ROOT / "data" / "results" / "genomad" / "nuccore_contigs_summary" / "nuccore_contigs_virus_proteins.faa"
 OUT = ROOT / "data" / "results" / "vcontact"

@@ -12,7 +12,7 @@ import requests
 # ==============================
 # KONFIGURACJA
 # ==============================
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 INPUT_FASTA = ROOT / "data/mmseqs/processed/mmseqs_targets.faa"
 OUT_DIR = ROOT / "data/ipg/raw"
 OUT_DIR.mkdir(parents=True, exist_ok=True)

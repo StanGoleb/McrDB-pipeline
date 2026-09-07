@@ -10,7 +10,7 @@ import os, sys
 from pathlib import Path
 import pandas as pd
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm.parquet"
 OUT = ROOT / "data" / "results" / "neighborhoods" / "contig_cds.tsv"
 WINDOW = 25000

@@ -21,7 +21,7 @@ import pandas as pd
 from Bio import SeqIO
 from collections import Counter
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 
 # Inputs
 IPG_PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"

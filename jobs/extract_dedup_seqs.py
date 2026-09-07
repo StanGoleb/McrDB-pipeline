@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 import time
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
 PROTEIN_FA = ROOT / "data" / "assemblies" / "parsed" / "nuccore_proteins.faa"
 

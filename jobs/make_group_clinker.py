@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 from Bio import SeqIO
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 REPS = ROOT / "data" / "results" / "neighborhoods" / "neighborhood_group_reps.tsv"
 CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm.parquet"
 GBROOTS = [ROOT / "data" / "nuccore" / "gb", ROOT / "data" / "nuccore" / "gb_patch", ROOT / "data" / "nuccore" / "gb_coex"]

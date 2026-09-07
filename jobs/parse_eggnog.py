@@ -14,7 +14,7 @@ import gzip
 import os
 from pathlib import Path
 
-ROOT = Path(os.environ["MGR_ROOT"])
+ROOT = Path(os.environ["MCRDB_ROOT"])
 SRC = ROOT / "data/results/eggnog/nuccore_proteins.emapper.annotations"
 OUT = ROOT / "data/results/eggnog/eggnog_function.tsv"
 
