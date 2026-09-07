@@ -11,11 +11,11 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(os.environ["MCRDB_ROOT"])
-CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated_with_asm.parquet"
+CDS = ROOT / "data" / "assemblies" / "parsed" / "cds_features_annotated.parquet"
 OUT = ROOT / "data" / "results" / "neighborhoods" / "contig_cds.tsv"
-WINDOW = 25000
+WINDOW = int(os.environ.get("CDS_WINDOW", "25000"))
 
-df = pd.read_parquet(CDS, columns=["nuc_core", "start", "end", "strand", "product", "protein_id", "is_mcr_product", "assembly_accession"])
+df = pd.read_parquet(CDS, columns=["nuc_core", "start", "end", "strand", "product", "protein_id", "is_mcr_product", "assembly"])
 mcr_contigs = set(df.loc[df["is_mcr_product"] == True, "nuc_core"])  # noqa: E712
 sub = df[df["nuc_core"].isin(mcr_contigs)].copy()
 print(f"mcr contigs: {len(mcr_contigs)}   cds on them: {len(sub)}", file=sys.stderr, flush=True)
@@ -32,7 +32,7 @@ for nuc, g in sub.groupby("nuc_core"):
     for c in g.itertuples(index=False):
         cc = (c.start + c.end) / 2
         if any(abs(cc - m) <= WINDOW for m in centers):
-            rows.append((nuc, c.assembly_accession, int(c.start), int(c.end),
+            rows.append((nuc, c.assembly, int(c.start), int(c.end),
                          1 if c.strand >= 0 else -1,
                          "mcr" if c.is_mcr_product else norm(c.product),
                          str(c.protein_id), 1 if c.is_mcr_product else 0))

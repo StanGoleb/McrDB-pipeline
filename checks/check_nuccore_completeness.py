@@ -19,7 +19,7 @@ ROOT = Path(os.environ.get("MCRDB_ROOT", "."))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ipg-dedup", default=ROOT / "data/ipg/dedup/ipg_dedup_v5.parquet")
+    ap.add_argument("--ipg-dedup", default=ROOT / "data/ipg/dedup/ipg_dedup.parquet")
     ap.add_argument("--gb-dir", default=ROOT / "data/nuccore",
                     help="scanned recursively for *.gb* (covers gb/, gb_coex/, gb_patch/)")
     ap.add_argument("--report", default=ROOT / "logs/check_nuccore_completeness.txt")

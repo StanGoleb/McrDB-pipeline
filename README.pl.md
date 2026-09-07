@@ -1,295 +1,164 @@
 # Pipeline McrDB
 
-*Polska wersja [README.md](README.md).*
-
-Buduje bazy stojące za **MCRDB**, katalogiem genów mobilnej oporności na kolistynę
-(*mcr*) i ich kontekstu genomowego. Przeszukuje NCBI od prototypów referencyjnych
-MCR, odzyskuje genom każdego homologu, adnotuje kontig i geny wokół niego,
-deduplikuje do jednego wiersza na obserwację i zapisuje SQLite.
+Buduje bazy stojące za **MCRDB**, katalogiem genów mobilnej oporności na
+kolistynę (*mcr*) i ich kontekstu genomowego. Zbiór kandydatów wyznacza
+przeszukanie białek referencyjnych mcr względem bazy NCBI nr programem MMseqs2,
+więc trafiają do niego także homologi, których deponujący nigdy nie nazwał mcr.
+Każdy kandydat jest prowadzony przez swoją grupę białek identycznych (IPG) do
+genomów, które go niosą; te rekordy są pobierane i adnotowane, przypisanie
+rodziny następuje względem białek referencyjnych, a wynik trafia do SQLite.
 
 Aplikacja webowa jest w osobnym repozytorium (McrDB-app).
 
-## Wyniki
-
-| plik | zawartość |
-|------|----------|
-| `proteins.sqlite` | jeden wiersz na zdeduplikowany rekord białka mcr: przypisanie rodziny i podrodziny, najbliższa referencja, taksonomia gospodarza, geografia, data zbioru |
-| `genomes.sqlite` | kontigi, assembly, trafienia adnotacji, okienkowa tabela CDS, grupy sąsiedztw i warianty, wyspy genomowe |
-| `mmseqs_index.sqlite` | każde uliniowienie względem 116 prototypów referencyjnych |
-| `clinker_groups/` | jedna interaktywna figura porównania loci na grupę sąsiedztwa |
+*Wersja angielska: [README.md](README.md).*
 
 ## Pipeline
 
 ![Pipeline jako graf skierowany](docs/figures/fig27_pipeline.png)
 
-Etapy to numerowane skrypty SLURM uruchamiane z katalogu głównego repozytorium.
-Każdy robi `source config.sh`, aktywuje swoje środowisko conda i wywołuje Pythona
-z `jobs/`. Numer wyznacza kolejność; fazy są sekwencyjne, etapy wewnątrz fazy
-niezależne, o ile nie zapisano inaczej. Figurę odtwarza
-`python3 utils/make_pipeline_figure.py docs/figures`.
+Etapy to numerowane skrypty SLURM. Każdy czyta `config.sh` ze ścieżkami
+i poświadczeniami, aktywuje środowisko conda i wywołuje Pythona z `jobs/`. Numer
+wyznacza kolejność; etapy w obrębie fazy są niezależne, o ile nie łączy ich
+wejście, a etap zatrzymuje się natychmiast, gdy brakuje potrzebnego mu pliku.
+Figurę odtwarza `python3 utils/make_pipeline_figure.py docs/figures`.
+
+Ścieżki w tabelach są względem katalogu z danymi.
 
 ### 1. Zbieranie rekordów
 
-| etap | narzędzie | co robi | parametry |
-|-------|------|--------------|------------|
-| `01_run_mmseqs` | MMseqs2 | przeszukanie prototypów MCR względem nr | `-s 7.5 --min-seq-id 0.4 -c 0.7`, cov-mode 1 |
-| `02_fetch_proteins` | NCBI eutils | sekwencja każdego trafienia | |
-| `03_fetch_ipg` | NCBI eutils | Identical Protein Group dla każdego białka | |
-| `04_dedup_ipg` | | zwinięcie redundancji współrzędnych wewnątrz assembly | patrz Deduplikacja |
-| `05_fetch_nuccore_coex` | NCBI eutils | rekord GenBank każdego niosącego kontiga | |
-| `06_parse_nuccore_coex` | Biopython | metadane kontiga i CDS | |
-| `07_extract_mcr_flanks` | | region wokół każdego genu mcr | `FLANK_BP` = 10 kb z każdej strony |
-| `08_annotate_nuccore_meta` | | normalizacja metadanych kontiga i źródła | |
-| `26_fetch_biosample` | NCBI eutils | gospodarz, źródło izolacji, geografia, data zbioru | |
+| etap | komenda | in | out |
+|------|---------|----|-----|
+| `01_search_nr` | `mmseqs search … -s 7.5 --min-seq-id 0.5 -c 0.6` | białka referencyjne mcr, nr | `mmseqs/raw/mcr_vs_nr.m8` |
+| `02_fetch_proteins` | `jobs/fetch_proteins.py` | `mmseqs/raw/mcr_vs_nr.m8` | `mmseqs/processed/mmseqs_targets.faa` |
+| `03_fetch_ipg` | `jobs/fetch_ipg.py` | `mmseqs/processed/mmseqs_targets.faa` | `ipg/raw/ipg_full.parquet` |
+| `04_dedup` | `jobs/dedup.py` | `ipg/raw/ipg_full.parquet` | `ipg/dedup/ipg_dedup.parquet` |
+| `05_fetch_nuccore` | `jobs/fetch_nuccore.py` | `ipg/dedup/ipg_dedup.parquet` | `nuccore/gb/`, `nuccore/gb_coex/` |
+| `06_parse_nuccore` | `jobs/parse_nuccore.py` | `nuccore/gb/`, `nuccore/gb_coex/` | `assemblies/parsed/`: metadane kontigów, tabela CDS, translacje CDS, sekwencje kontigów |
+| `07_extract_mcr_flanks` | `jobs/extract_mcr_flanks.py` | `assemblies/parsed/cds_features.parquet` | `assemblies/parsed/cds_features_annotated.parquet`, `results/flanks/` |
+| `08_annotate_nuccore_meta` | `jobs/annotate_nuccore_meta.py` | `assemblies/parsed/nuccore_meta.parquet` | `nuccore/meta/nuccore_meta_annotated.parquet` |
+| `09_fetch_biosample` | `jobs/fetch_biosample.sh` | akcesje assembly | `results/biosample/` |
 
-Etap 01 definiuje zbiór kandydatów. Przypisanie rodziny następuje na etapie 14,
-względem prototypów referencyjnych.
+Etap 05 pobiera dwa zbiory: kontigi niosące kandydata oraz pozostałe kontigi
+tych samych assembly. Drugi zbiór pozwala zapytać, czy gen znaleziony obok mcr
+występuje też gdzie indziej w tym samym genomie. Oba parsuje etap 06, który
+uznaje kontig za mcr wtedy, gdy zdeduplikowany zbiór umieszcza na nim gen mcr.
 
 ### 2. Adnotacja kontekstu genomowego
 
-| etap | narzędzie | co robi | parametry |
-|-------|------|--------------|------------|
-| `09_annotate_contigs_genomad` | geNomad | chromosom / plazmid / wirus na kontig | `end-to-end`, 24 threads |
-| `09_annotate_contigs_mobsuite` | MOB-suite | typ replikonu, relaksaza, system MPF | |
-| `09_annotate_contigs_tncomp` | TnComp_finder | transpozony i sekwencje insercyjne | |
-| `10_extract_proteins_from_gb_coex`, `10_split_proteins_coex` | | podział białek CDS na porcje | po 10 000 |
-| `11_annotate_proteins_amrfinder` | AMRFinderPlus | geny oporności | tryb białkowy `-p` |
-| `11_annotate_proteins_metgenedb` | MMseqs2 | geny oporności na metale względem MetGeneDB | |
-| `11_annotate_proteins_methmm` | HMMER `hmmsearch` | profile oporności na metale | `-E 1e-5` |
-| `11_annotate_proteins_eggnog` | eggNOG-mapper | ortologia i kategorie funkcjonalne | |
-| `16_annotate_coex_*` | | etapy 11 powtórzone na kontigach współwystępujących | te same progi |
-| `27_annotate_islands_dimob` | IslandPath-DIMOB | wyspy genomowe na kontigach chromosomowych | |
-| `33_parse_eggnog` | | redukcja wyjścia eggNOG do pól złączalnych | |
+| etap | komenda | in | out |
+|------|---------|----|-----|
+| `10_annotate_contigs_genomad` | `genomad end-to-end` | `assemblies/parsed/nuccore_contigs.fna` | `results/genomad/` |
+| `11_annotate_contigs_mobsuite` | `mob_recon` | `assemblies/parsed/nuccore_contigs.fna` | `results/mobsuite/` |
+| `12_annotate_contigs_tncomp` | `TnComp_finder.py -i 90 -c 95` | `assemblies/parsed/nuccore_contigs.fna` | `results/tncomp/` |
+| `13_split_proteins` | `jobs/split_proteins.py` | `assemblies/parsed/nuccore_proteins.faa` | `assemblies/split_10k/` |
+| `14_annotate_proteins_amrfinder` | `amrfinder -p` | `assemblies/split_10k/` | `results/amrfinder/` |
+| `15_annotate_proteins_metgenedb` | `mmseqs easy-search … --min-seq-id 0.4 -c 0.7 -e 1e-5` | `assemblies/parsed/nuccore_proteins.faa` | `results/metgenedb/proteins_vs_metgenedb.m8` |
+| `16_annotate_proteins_methmm` | `hmmsearch -E 1e-5` | `assemblies/split_10k/` | `results/methmm/` |
+| `17_annotate_proteins_eggnog` | `emapper.py -m diamond` | `assemblies/parsed/nuccore_proteins.faa` | `results/eggnog/nuccore_proteins.emapper.annotations` |
+| `18_parse_eggnog` | `jobs/parse_eggnog.py` | `results/eggnog/nuccore_proteins.emapper.annotations` | `results/eggnog/eggnog_function.tsv` |
+| `19_annotate_islands_dimob` | `jobs/annotate_islands_dimob.py` | `assemblies/parsed/cds_features_annotated.parquet` | `results/islands/` |
+
+geNomad, MOB-suite i TnComp_finder czytają kontigi niosące mcr. Adnotacje
+białkowe obejmują każdy CDS każdego pobranego rekordu — zarówno kontigi z mcr,
+jak i pozostałe kontigi ich assembly.
 
 ### 3. Klasyfikacja rekordów
 
-| etap | narzędzie | co robi | parametry |
-|-------|------|--------------|------------|
-| `12_extract_dedup_seqs` | | odrębne sekwencje | |
-| `13_AllVs116_mmseqs2` | MMseqs2 | każda odrębna sekwencja względem 116 prototypów | `--alignment-mode 3`, globalne |
-| `14_add_closest_ref_mmseqs` | | przypisanie najbliższej referencji na rekord | |
-| `14_annotate_ipg_dbsource` | | baza źródłowa na akcesję | |
-| `15_multicds_assembly_check` | | wiersze dzielące assembly lub akcesję nukleotydową | poza standardowym przebiegiem |
+| etap | komenda | in | out |
+|------|---------|----|-----|
+| `20_extract_dedup_seqs` | `jobs/extract_dedup_seqs.py` | `ipg/dedup/ipg_dedup.parquet`, `assemblies/parsed/nuccore_proteins.faa` | `results/AllVs116/filtered_proteins.fasta` |
+| `21_search_reference` | `mmseqs search -s 9.5 --alignment-mode 3 -c 0.5` | `results/AllVs116/filtered_proteins.fasta`, białka referencyjne mcr | `results/AllVs116/mmseqsAllVs116_2.m8` |
+| `22_add_closest_ref` | `jobs/add_closest_ref_mmseqs.py` | `results/AllVs116/mmseqsAllVs116_2.m8`, `ipg/dedup/ipg_dedup.parquet` | `ipg/meta/ipg_dedup_closest_ref.csv` |
+
+Uliniowienie jest globalne: pytamy, którym białkiem referencyjnym jest dana
+sekwencja, a nie który jej fragment pasuje — uliniowienie lokalne pozwoliłoby
+zachowanej domenie przesądzić o przypisaniu, którego całe białko nie potwierdza.
 
 ### 4. Budowa baz
 
-| etap | co robi |
-|-------|--------------|
-| `17_build_protein_database`, `17_build_genome_database` | złożenie tabel |
-| `18b_refactor_proteins` | deduplikacja na poziomie sekwencji, normalizacja gospodarza i dat, stabilne `mcrdb_id` |
-| `18_build_sqlite_db`, `18_build_api_files` | zapis tego, co czyta aplikacja |
-| `31_build_contig_cds` | okienkowa tabela CDS na potrzeby map genów |
+| etap | komenda | in | out |
+|------|---------|----|-----|
+| `23_build_protein_table` | `jobs/build_protein_database.py` | `ipg/meta/ipg_dedup_closest_ref.csv` | `results/extracted_metadata/proteins_v2.parquet` |
+| `24_build_proteins_sqlite` | `jobs/build_sqlite_db.py` | `results/extracted_metadata/proteins_v2.parquet`, `results/AllVs116/mmseqsAllVs116_2.m8` | `proteins_v2.sqlite`, `mmseqs_index.sqlite` |
+| `25_normalise_proteins` | `jobs/refactor_transform.py` | `results/extracted_metadata/proteins_v2.sqlite` | `results/extracted_metadata/proteins_refactored.sqlite` |
+| `26_build_genome_database` | `jobs/build_genome_database.py` | znormalizowane białka, metadane kontigów, wszystkie wyjścia adnotacji | `results/genomes/genomes_v5.sqlite` |
+| `27_build_contig_cds` | `jobs/contig_cds.py` | `assemblies/parsed/cds_features_annotated.parquet` | `results/neighborhoods/contig_cds.tsv` |
+
+Etap 25 normalizuje gospodarza i datę zbioru, nadaje stabilne `mcrdb_id`
+i przedrostkuje kolumny wedle pochodzenia wartości: `src_` dla tego, co mówi
+depozyt, `mcrdb_` dla tego, co wyprowadza ta praca. Etap 27 zapisuje CDS, które
+rysuje aplikacja — okno szersze niż to, które mierzy analiza sąsiedztw.
 
 ### 5. Sąsiedztwa genowe
 
-| etap | narzędzie | co robi | parametry |
-|-------|------|--------------|------------|
-| `23_flankseq_cluster` | MMseqs2 `easy-cluster` | klastrowanie białek flankujących w rodziny genów | `--min-seq-id 0.5 -c 0.8 --cov-mode 0` |
-| `37_flankseq_cluster_levels` | MMseqs2 `easy-cluster` | to samo na czterech poziomach identyczności | `--min-seq-id 0.6 / 0.7 / 0.8 / 0.9` |
-| `23b_group_neighborhoods` | | loci do odrębnych układów, grupowane po współdzielonej zawartości rodzin | Jaccard 0.5 |
-| `24_clinker_groups` | clinker | jedna figura porównawcza na grupę | `CLINKER_TOP_GROUPS` = 150, up to 30 variants per figure |
-| `35_clinker_groups_full` | clinker | figury bez limitu dla grup powyżej 30 wariantów | |
-| `34_flankseq_threshold_sweep` | MMseqs2 | łańcuch przeliczony w zakresie obu progów | `--min-seq-id` 0.3 – 0.9, Jaccard 0.3 / 0.5 / 0.7 |
-| `36_bigscape` | BiG-SCAPE | niezależne grupowanie, jako kontrola krzyżowa | |
+| etap | komenda | in | out |
+|------|---------|----|-----|
+| `28_cluster_flank_proteins` | `jobs/flank_proteins_from_gb.py`, potem `mmseqs easy-cluster -c 0.8 --cov-mode 0` przy identyczności 0.5, 0.6, 0.7, 0.8 i 0.9 | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
+| `29_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
+| `30_clinker_groups` | `jobs/make_group_clinker.py`, potem `clinker` | `neighborhood_variant_map.tsv`, tabela CDS | `results/clinker_groups/` |
+| `31_threshold_sweep` | `mmseqs easy-cluster` przy identyczności 0.3–0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa` | `results/neighborhoods/sweep/sweep.tsv` |
+| `32_bigscape` | `bigscape cluster --mix --no-classify` | `results/clinker_groups/` | `results/bigscape/out/` |
 
-Rodziny genów definiuje sekwencja, nie tekst adnotacji.
+`FLANK_BP` w `config.sh` określa, jak daleko po obu stronach genu mcr sięga jego
+sąsiedztwo. Etap 28 klastruje białka flankujące w rodziny genów na pięciu
+poziomach identyczności, z czego 0.5 jest tym, którego używa grupowanie; etap 29
+sprowadza każde locus do zbioru rodzin wokół niego, zwija identyczne zbiory
+w układy i grupuje układy dzielące co najmniej `NEIGHBOURHOOD_JACCARD` swojej
+zawartości. Etap 30 przyjmuje `CLINKER_MODE=top` dla czytelnej figury na grupę,
+`full` dla wszystkich wariantów największych grup i `CLINKER_REDRAW=1` do
+przerysowania z wyciętych już wcinek.
 
 ### 6. Analizy dodatkowe
 
-| etap | narzędzie | pytanie |
-|-------|------|----------|
-| `22_vcontact` | vConTACT2 | czy kontigi nazwane przez geNomada wirusami odpowiadają opisanym taksonom fagów |
-| `32_vcontact_plasmids` | vConTACT2 | czy mcr jeździ na fago-plazmidzie |
-| `28_fetch_parse_candidate_cds` | | kontekst genowy kandydatów bez przypisanej rodziny |
-| `30_parse_gb_missing_cds` | Biopython | CDS dla kontigów mcr, których etap 06 nie czyta |
-| `25_summary` | | przeliczenie każdej raportowanej liczby i figury z baz |
-| `29_compress_gb_archive` | | kompresja archiwum GenBank |
+| etap | komenda | in | out |
+|------|---------|----|-----|
+| `33_vcontact` | `jobs/vcontact_prep.py --target`, potem `vcontact2 --rel-mode Diamond` | `results/genomad/`, `ipg/dedup/ipg_dedup.parquet` | `results/vcontact_virus/out/`, `results/vcontact_plasmid/out/` |
+| `34_compress_gb_archive` | `gzip` | `nuccore/` | to samo drzewo skompresowane |
 
-Etapy `19`–`21` to zastąpione grupowanie sąsiedztw, trzymane dla proweniencji
-i poza przebiegiem. Etapy oznaczone *coex* obsługują kontigi z więcej niż jednym
-genem mcr i należą do standardowego przebiegu.
+`VCONTACT_TARGET=virus` zestawia kontigi przypisane przez geNomada do wirusów
+z referencyjnym zbiorem fagów. `VCONTACT_TARGET=plasmid` zadaje to samo pytanie
+plazmidom mcr o długości co najmniej `PLASMID_MIN_BP`: geNomad nie ma klasy
+fago-plazmidu i przypisuje taki replikon do plazmidów, więc plazmid dzielący
+zawartość białkową z opisanymi fagami jest kandydatem na fago-plazmid. Ten
+przebieg jest wcześniej derreplikowany, bo duże replikony mcr są niemal
+identyczne między izolatami.
 
-## Wymagania
+## Deduplikacja
 
-SLURM i poniższe środowiska conda. Wersje takie, w jakich powstały opublikowane
-wyniki.
+Duplikat to ta sama obserwacja biologiczna zapisana dwa razy. Ten sam gen
+w innym izolacie to klon i zostaje. Etap 04 stosuje trzy reguły, w tej
+kolejności, i raportuje, ile każda usunęła:
 
-| środowisko | oprogramowanie | wersja |
-|-------------|----------|---------|
-| `mgr` | MMseqs2 | 17.b804f |
-| | geNomad | 1.11.1 |
-| | HMMER | 3.4 |
-| | AMRFinderPlus | 4.0.23 |
-| | eggNOG-mapper | 2.1.12 |
-| | Prodigal | 2.6.3 |
-| | BLAST+ | 2.17.0 |
-| | Biopython | 1.85 |
-| | Python | 3.12.9 |
-| `amr_env` | AMRFinderPlus | 4.0.23 |
-| `eggnog` | eggNOG-mapper | 2.1.13 |
-| `mob` | MOB-suite | 3.1.9 |
-| `tncomp` | TnComp_finder | ze źródeł |
-| `clinkerg` | clinker | 0.0.32 |
-| `vcontact2` | vConTACT2 | 0.11.3 |
-| `islandpath` | IslandPath-DIMOB | 1.0.6 |
+1. **To samo locus na bliźniaczych rekordach jednej sekwencji.** NCBI nadaje
+   genomowi akcesję INSDC i RefSeq, więc locus występuje dwa razy przy
+   identycznych współrzędnych. Wiersze są grupowane po rdzeniu nukleotydowym —
+   akcesji bez przedrostka RefSeq i wersji — wraz ze start, stop i nicią;
+   zostaje wiersz RefSeq.
+2. **To samo locus powtórzone na kontigach jednego assembly.** Locus rozłożone
+   na kilka kontigów WGS jednego assembly to jedna obserwacja. Wiersze są
+   grupowane po assembly, start, stop i nici.
+3. **RefSeqGene.** Rekord `NG_` to kuratorowana kopia referencyjna genu, nie
+   izolat, i znika, gdy to samo białko jest też na rekordzie genomowym.
 
-### `.env`
+Czego żadna z nich nie łapie: kompletnego replikonu, którego kopia RefSeq
+została przemianowana zamiast opatrzona przedrostkiem (`CP…` wobec `NC…`).
+Rdzenie akcesji są inne, współrzędne inne, a w rekordzie nie ma nic, co by je
+łączyło.
 
-`cp .env.example .env`, następnie wypełnij:
-
-| zmienna | wartość |
-|----------|-------|
-| `MGR_ROOT` | katalog główny projektu z `data/`, `logs/`, `results/`, `tmp/`, `tools/` |
-| `NCBI_API_KEY`, `EDIRECT_EMAIL` | poświadczenia NCBI; bez klucza etapy pobierające chodzą na jednej trzeciej przepustowości |
-| `CONDA_SH` | `<miniconda>/etc/profile.d/conda.sh` |
-| `NR_DB` | NCBI nr jako baza MMseqs2 |
-| `AMRFINDER_DB`, `METGENEDB_DB`, `MOBSUITE_DB`, `EGGNOG_DB`, `GENOMAD_DB`, `METHMM_DB` | lokalne kopie baz referencyjnych |
-| `TNCOMP_FINDER`, `BLAST_BIN` | ścieżka do `TnComp_finder.py` oraz katalog `bin/` BLAST+, który wywołuje AMRFinderPlus |
-
-`.env` jest w `.gitignore` i zawiera prawdziwy klucz API. Nigdy go nie commituj.
+Każda akcesja zwinięta w ocalały wiersz zostaje przy nim jako odsyłacz, więc nic
+nie ginie — jest tylko scalone.
 
 ## Uruchamianie
 
 ```bash
-cp .env.example .env
-sbatch pipeline/01_run_mmseqs.sh
+conda env create -f environment.yml
+cp .env.example .env          # ścieżki, poświadczenia NCBI, bazy referencyjne
+sbatch pipeline/01_search_nr.sh
 ```
 
-Każdy etap uruchamiaj **z katalogu głównego repozytorium**: zależą od tego
-`source config.sh`, względne ścieżki `logs/` i `python3 jobs/...`. Postęp trafia
-do `logs/<nazwa>_<jobid>.out`, błędy do odpowiadającego `.err`.
-
-Pełny przebieg zajmuje kilka dni, w większości na pobieraniach z NCBI (02, 03,
-05, 26) i adnotacji białek (11). Etapy pobierające ogranicza NCBI, więc więcej
-rdzeni ich nie przyspieszy.
-
-### Zasoby
-
-Każdy skrypt ma własne `#SBATCH`. Najcięższe:
-
-| etap | rdzenie | pamięć |
-|-------|------|--------|
-| `01_run_mmseqs` | 40 | 500 GB |
-| `06_parse_nuccore_coex`, `07_extract_mcr_flanks` | | 120 GB |
-| `09_annotate_contigs_genomad`, `09_annotate_contigs_mobsuite` | 24 | 120 GB |
-| `11_annotate_proteins_metgenedb`, `11_annotate_proteins_methmm` | 24 | 120 GB |
-| `17_build_*`, `18_build_sqlite_db` | | 120 GB |
-| `23_flankseq_cluster`, `37_flankseq_cluster_levels` | 16 | 64 GB |
-
-Etap 01 wymaga węzła o dużej pamięci: trzyma indeks MMseqs2 bazy nr.
-
-### Kontrole
-
-Tylko do odczytu, sekundy, niezerowy kod wyjścia przy luce. Uruchamiaj między etapami.
-
-```bash
-python3 checks/check_stage_outputs.py         # dowolny etap: czy zostawił wyjście
-python3 checks/check_stage_outputs.py 23 23b  # albo wskazane etapy
-python3 checks/check_ipg_completeness.py      # po etapie 03
-python3 checks/check_nuccore_completeness.py  # po etapie 05
-python3 checks/check_parse_consistency.py     # po etapie 06
-```
-
-Trzy nazwane kontrole czytają zawartość. `check_stage_outputs.py` pokrywa resztę
-płytko: wyjście istnieje i przekracza próg rozmiaru, poniżej którego nie schodzi
-żaden prawdziwy przebieg.
-
-### Wznawianie
-
-Etapy pobierające pomijają akcesje już zapisane i można je wysłać ponownie. Etapy
-adnotacji dzielone na porcje (11, 16) działają per porcja; jej identyfikator jest
-w nazwie logu. Etapy budujące bazy (17, 18, 18b, 31) zapisują wyjście od nowa
-i można je powtórzyć.
-
-### Zmiana okna sąsiedztwa
-
-`FLANK_BP` w `config.sh` określa, jak daleko po obu stronach genu mcr sięga jego
-sąsiedztwo — 10 kb. Czytają je ekstrakcja flanków, klastrowanie ortologów i wycinki dla clinkera.
-Zmiana oznacza ponowne uruchomienie etapu 07 i wszystkiego poniżej.
-
-### Odtworzenie opublikowanych baz
-
-Uruchom etapy 01–37 po kolei, w wersjach podanych wyżej. Etap 25 przelicza każdą
-raportowaną liczbę i figurę z gotowych baz.
-
-## Gdzie co powstaje
-
-Wszystko pod `$MGR_ROOT/data`, nic z tego nie trafia do gita.
-
-| ścieżka | rozmiar | charakter |
-|------|------|--------|
-| `data/assemblies/` | ~214 GB | surowe assembly z NCBI |
-| `data/results/` | ~146 GB | wyjścia adnotacji i uliniowień |
-| `data/nuccore/` | large | pobrane rekordy GenBank (`gb/`, `gb_coex/`) |
-| `data/mmseqs/` | ~1.6 GB | indeksy MMseqs2 i wyniki przeszukań |
-| `data/ipg/` | <0.1 GB | tabele IPG surowe i po dedupie |
-
-Per etap:
-
-| etap | zapisuje |
-|-------|--------|
-| `01` | `data/mmseqs/raw/` wyniki przeszukania nr |
-| `03`, `04` | `data/ipg/` tabele IPG surowe i po dedupie |
-| `05` | `data/nuccore/gb_coex/` GenBank per kontig, ~288 GB przed kompresją |
-| `07` | `data/results/flanks/` region wokół każdego genu mcr |
-| `09` | `data/results/genomad/`, `mobsuite/`, `tncomp/` |
-| `11`, `16` | `data/results/amrfinder/`, `metgenedb/`, `methmm/`, `eggnog/` |
-| `13` | `data/results/AllVs116/mmseqsAllVs116_2.m8` |
-| `23`, `37` | `data/results/neighborhoods/flankseq/` białka, metadane, klastrowanie na pięciu poziomach |
-| `23b` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
-| `24`, `35` | `data/results/clinker_groups/`, `clinker_groups_full/` |
-| `27` | `data/results/islands/` |
-| `34` | grupowanie przeliczone w zakresie obu progów |
-| `25` | raportowane liczby i figury |
-
-Poza klasą per kontig `summary/*_virus_summary.tsv` niesie `topology`
-i `coordinates` (cała sekwencja czy region), a `find_proviruses/*_provirus.tsv`
-ten region jako `source_seq`, `start`, `end`, `integrases`, `in_seq_edge`.
-
-Kopii zapasowej warte są tylko finalne bazy SQLite. Wejścia da się pobrać ponownie.
-
-## Kuracja między pipeline'em a aplikacją
-
-Bazy w postaci opuszczającej etap 25 nie są tym, co serwuje aplikacja. Skrypty
-w `curation/` w repozytorium aplikacji uzupełniają loci mcr pominięte przy
-złączeniu adnotacji, przebudowują tabelę CDS, wczytują wyspy i grupowanie
-sąsiedztw, wyprowadzają rodzaj i gatunek, dołączają cztery poziomy klastrowania
-i usuwają potrójne zduplikowanie w wynikach TnComp. Tamto repozytorium
-dokumentuje ich kolejność.
-
-## Deduplikacja
-
-Duplikat to ta sama obserwacja biologiczna zapisana dwa razy: podwójna
-księgowość RefSeq/INSDC albo rozwinięcie IPG. Ten sam gen w innym izolacie to
-klon i zostaje.
-
-Dwie warstwy:
-
-1. **Warstwa IPG** — `jobs/dedup_ipg.py`, etap 04. W obrębie jednego `asm_core`
-   (rdzeń numeryczny wspólny dla pary `GCF_`/`GCA_`): gdy to samo locus
-   (`start`, `stop`, `strand`) istnieje jako RefSeq i GenBank, zostaje RefSeq;
-   to samo locus powtórzone na kontigach WGS jednego assembly zwija się do
-   jednego wiersza. Wiersz GenBank znika tylko wtedy, gdy jego bliźniak RefSeq
-   jest w tej samej grupie. Inny `asm_core` nigdy nie jest zwijany. Wiersze bez
-   assembly przechodzą bez zmian.
-
-2. **Warstwa sekwencji** — `jobs/refactor_transform.py`, etap 18b,
-   rozstrzygająca. Jeden kanoniczny wiersz na sekwencję białka i rdzeń
-   nukleotydowy, z preferencją RefSeq genomic, potem INSDC, potem RefSeqGene.
-   Zwinięte akcesje zostają jako odsyłacz JSON.
-
-## Układ repozytorium
-
-```
-config.sh        ścieżki i poświadczenia; każdy etap je źródłuje
-.env.example     skopiuj do .env (w .gitignore) i wypełnij
-pipeline/        numerowane skrypty SLURM, uruchamiane z katalogu głównego
-jobs/            Python wywoływany przez etapy
-checks/          kontrole kompletności, tylko do odczytu
-docs/            figura pipeline'u, tabela przeglądu progów
-archive/         skrypty zastąpione, trzymane dla proweniencji
-utils/           pomocnicze skrypty i figury
-```
+`environment.yml` to jedno środowisko, którego używa każdy etap; `.env` jest
+w `.gitignore` i zawiera prawdziwy klucz API, więc nigdy go nie commituj. Postęp
+trafia do `logs/<nazwa>_<jobid>.out`, błędy do odpowiadającego `.err`.
 
 ## Cytowanie
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""MCRDB data-model refactor transform (portable core, used by the pipeline).
+"""Normalise the protein table and give every record a stable identifier.
 
-Pipeline: dedup -> normalize (host, date) -> mint stable mcrdb_id -> prefix columns.
-Operates on a pandas DataFrame with the *current* proteins column names; can also
-be run standalone against proteins.sqlite for validation.
+Normalise host and collection date, mint the mcrdb_id, and prefix the columns by
+where a value comes from: src_ for what the deposit says, mcrdb_ for what this
+work derives. Deduplication is not done here; it happens once, at stage 04, and
+the accessions it folded into each row arrive as columns.
 """
 import argparse
 import hashlib
@@ -19,7 +20,7 @@ from normalize_dates import normalize_collection_date  # noqa: E402
 
 
 # --------------------------------------------------------------------------
-# dedup helpers
+# accession helpers
 # --------------------------------------------------------------------------
 def nuc_core(acc):
     """Nucleotide accession -> bare core: strip RefSeq prefix (NZ_/NC_/NG_) and version."""
@@ -44,99 +45,26 @@ def source_db(nuc_acc):
     return "INSDC"
 
 
-def source_tier(protein_acc, nuc_acc):
-    """Lower = preferred as the surviving canonical row. RefSeq genomic > INSDC > RefSeqGene."""
-    n = nuc_acc or ""
-    if n.startswith(("NZ_", "NC_")):
-        base = 0          # RefSeq genomic (real isolate, links to genomes)
-    elif n.startswith("NG_"):
-        base = 2          # RefSeqGene (reference gene, not an isolate)
-    else:
-        base = 1          # INSDC / GenBank
-    is_wp = isinstance(protein_acc, str) and protein_acc.startswith("WP_")
-    return (base, 0 if is_wp else 1)
-
-
 def _seq_hash(seq):
     if not isinstance(seq, str) or not seq:
         return None
     return hashlib.sha1(seq.encode()).hexdigest()[:16]
 
 
-def dedup_proteins(records):
-    """Collapse rows that represent the same physical locus.
-
-    Identity (same physical record): identical protein_sequence + same nucleotide
-    core (NZ_X == X). Canonical = RefSeq-preferred (source_tier). All source
-    protein/nucleotide accessions are retained as cross-refs. A second pass folds
-    redundant RefSeqGene (NG_) rows into a matching isolate row (same sequence +
-    same non-empty strain). Same sequence + different isolate stays separate.
-    """
-    # ---- pass 1: group by (sequence, nuc_core) ----
-    groups = {}
-    order = []
-    for i, r in enumerate(records):
-        seq = r.get("protein_sequence")
-        if seq:
-            key = ("seq", _seq_hash(seq), nuc_core(r.get("nucleotide_accession")))
-        else:
-            key = ("uniq", i)  # no sequence -> cannot confirm identity, keep separate
-        if key not in groups:
-            groups[key] = []
-            order.append(key)
-        groups[key].append(r)
-
-    survivors = []
-    for key in order:
-        members = sorted(
-            groups[key],
-            key=lambda r: source_tier(r.get("protein_accession"), r.get("nucleotide_accession")),
-        )
-        canon = dict(members[0])
-        prot_accs, nuc_accs, dbs = [], [], []
-        for m in members:
-            if m.get("protein_accession"):
-                prot_accs.append(m["protein_accession"])
-            if m.get("nucleotide_accession"):
-                nuc_accs.append(m["nucleotide_accession"])
-            dbs.append(source_db(m.get("nucleotide_accession")))
-        canon["_src_prot"] = prot_accs
-        canon["_src_nuc"] = nuc_accs
-        canon["_src_dbs"] = dbs
-        canon["_n_merged"] = len(members)
-        survivors.append(canon)
-
-    # ---- pass 2: fold redundant RefSeqGene (NG_) survivors into isolate rows ----
-    # index non-NG survivors by (seq_hash, strain)
-    by_seq_strain = {}
-    for r in survivors:
-        if not str(r.get("nucleotide_accession") or "").startswith("NG_"):
-            strain = (r.get("strain") or "").strip()
-            if r.get("protein_sequence") and strain:
-                by_seq_strain.setdefault((_seq_hash(r["protein_sequence"]), strain), r)
-
-    final = []
-    folded = 0
-    for r in survivors:
-        if str(r.get("nucleotide_accession") or "").startswith("NG_") and r.get("protein_sequence"):
-            strain = (r.get("strain") or "").strip()
-            host = by_seq_strain.get((_seq_hash(r["protein_sequence"]), strain)) if strain else None
-            if host is not None:
-                host["_src_prot"] += r["_src_prot"]
-                host["_src_nuc"] += r["_src_nuc"]
-                host["_src_dbs"] += r["_src_dbs"]
-                host["_n_merged"] += r["_n_merged"]
-                folded += 1
-                continue
-        final.append(r)
-
-    # finalize cross-ref columns (sorted unique)
-    for r in final:
-        r["mcrdb_source_protein_accessions"] = json.dumps(sorted(set(r.pop("_src_prot"))))
-        r["mcrdb_source_nucleotide_accessions"] = json.dumps(sorted(set(r.pop("_src_nuc"))))
-        r["mcrdb_source_dbs"] = json.dumps(sorted(set(r.pop("_src_dbs"))))
-        r.pop("_n_merged", None)
-    return final, folded
+def attach_source_refs(records):
+    """Carry the cross-references the deduplication wrote under their final
+    names. A row that never went through it stands for itself."""
+    for r in records:
+        for src, dst in (("source_protein_accessions", "mcrdb_source_protein_accessions"),
+                         ("source_nucleotide_accessions", "mcrdb_source_nucleotide_accessions"),
+                         ("source_dbs", "mcrdb_source_dbs")):
+            value = r.pop(src, None)
+            if not value:
+                own = {"mcrdb_source_protein_accessions": r.get("protein_accession"),
+                       "mcrdb_source_nucleotide_accessions": r.get("nucleotide_accession"),
+                       "mcrdb_source_dbs": source_db(r.get("nucleotide_accession"))}[dst]
+                value = json.dumps([own] if own else [])
+            r[dst] = value
 
 
 # --------------------------------------------------------------------------
@@ -319,16 +247,13 @@ def main():
     con.row_factory = sqlite3.Row
     records = [dict(r) for r in con.execute("SELECT * FROM proteins")]
     con.close()
-    n_in = len(records)
+    attach_source_refs(records)
+    miss = normalize_host(records, load_host_map(args.host_map))
+    normalize_dates(records)
+    mint_serial_ids(records, args.registry)
+    df = to_dataframe(records)
 
-    deduped, folded = dedup_proteins(records)
-    miss = normalize_host(deduped, load_host_map(args.host_map))
-    normalize_dates(deduped)
-    mint_serial_ids(deduped, args.registry)
-    df = to_dataframe(deduped)
-
-    print(f"input rows           : {n_in}")
-    print(f"after dedup          : {len(deduped)}  (removed {n_in - len(deduped)}, NG_ folded {folded})")
+    print(f"rows                 : {len(records)}")
     print(f"distinct mcrdb_id    : {df['mcrdb_id'].nunique()}")
     print(f"unmapped host values : {len(miss)} {sorted(miss)[:5]}")
     print(f"columns ({len(df.columns)}): {list(df.columns)}")
@@ -336,7 +261,7 @@ def main():
     print(f"records merging >1 accession: {len(multi)}")
 
     if args.out:
-        link = pd.DataFrame(build_genome_link(deduped))
+        link = pd.DataFrame(build_genome_link(records))
         out = sqlite3.connect(args.out)
         df.to_sql("proteins", out, if_exists="replace", index=False)
         out.execute("CREATE UNIQUE INDEX idx_mcrdb_id ON proteins(mcrdb_id)")

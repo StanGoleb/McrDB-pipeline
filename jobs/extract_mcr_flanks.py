@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 import os
-"""
-extract_mcr_flanks_wcandidates.py (upgraded)
+"""Mark the mcr CDS in the CDS table and cut the region around each one.
 
-- Input:
-    data/ipg/dedup/ipg_dedup_v5.parquet (IPG candidates)
-    data/assemblies_3101/parsed/cds_features.parquet (CDS table)
-    data/assemblies_3101/parsed/nuccore_contigs.fna (contig FASTA)
-- Outputs:
-    data/assemblies_3101/parsed/cds_features_annotated.parquet  (+ .csv)
-    data/results/flanks/candidates_flanks_nt.fna
-    data/results/flanks/candidates_flanks_meta.csv
-    data/results/flanks/candidates_missing_ids.txt
+A CDS is an mcr gene when the deduplicated set puts one of its records at those
+coordinates, so a candidate whose depositor never called it mcr is marked too.
+
+Input   ipg/dedup/ipg_dedup.parquet
+        assemblies/parsed/cds_features.parquet, nuccore_contigs.fna
+Output  assemblies/parsed/cds_features_annotated.parquet (+ .csv)
+        results/flanks/candidates_flanks_nt.fna, _meta.csv, candidates_missing_ids.txt
 """
 from pathlib import Path
 from datetime import datetime
@@ -24,9 +21,9 @@ from collections import Counter
 ROOT = Path(os.environ["MCRDB_ROOT"])
 
 # Inputs
-IPG_PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
-CDS_PARQ = ROOT / "data" / "assemblies_3101" / "parsed" / "cds_features.parquet"
-SEQ_PATH = ROOT / "data" / "assemblies_3101" / "parsed" / "nuccore_contigs.fna"
+IPG_PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup.parquet"
+CDS_PARQ = ROOT / "data" / "assemblies" / "parsed" / "cds_features.parquet"
+SEQ_PATH = ROOT / "data" / "assemblies" / "parsed" / "nuccore_contigs.fna"
 
 # Outputs
 OUT_DIR = ROOT / "data" / "results" / "flanks"
@@ -38,7 +35,7 @@ OUT_MISSING = OUT_DIR / "candidates_missing_ids.txt"
 ANNOTATED_CDS_PARQ = CDS_PARQ.with_name("cds_features_annotated.parquet")
 ANNOTATED_CDS_CSV  = CDS_PARQ.with_name("cds_features_annotated.csv")
 
-LOGFILE = ROOT / "logs" / "extract_candidate_flanks.log"
+LOGFILE = ROOT / "logs" / "extract_mcr_flanks.log"
 FLANK = int(os.environ.get("FLANK_BP", "10000"))
 RE_MCR = re.compile(r"\bmcr[-\d]*", flags=re.IGNORECASE)
 

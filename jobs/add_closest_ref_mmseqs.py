@@ -6,17 +6,18 @@ from provided FASTA files and if the sequences are exactly identical (char-by-ch
 overwrite pident -> 100.0 before writing outputs.
 
 Usage:
-python3 jobs/add_closest_ref_mmseq_query.py \
-  --ipg data/ipg/meta/ipg_dedup_v5_w_meta.csv \
-  --mmseq data/results/AllVs116/mmseqsAllVs116.m8 \
+python3 jobs/add_closest_ref_mmseqs.py \
+  --ipg data/ipg/dedup/ipg_dedup.parquet \
+  --mmseq data/results/AllVs116/mmseqsAllVs116_2.m8 \
   --fasta data/results/AllVs116/filtered_proteins.fasta data/results/AllVs116/ref116_proteins.fasta \
-  --out data/ipg/meta/ipg_dedup_v5_w_meta2_mmseq_query.csv \
-  --summary data/ipg/meta/closest_ref_summary_mmseq_query.csv \
-  --missing data/ipg/meta/queries_missing_in_mmseqs_query.txt
+  --out data/ipg/meta/ipg_dedup_closest_ref.csv \
+  --summary data/ipg/meta/closest_ref_summary.csv \
+  --missing data/ipg/meta/queries_missing_in_mmseqs.txt
 """
 from pathlib import Path
 import argparse
 import csv
+import json
 import pandas as pd
 import re
 
@@ -141,7 +142,13 @@ def load_fasta_full(paths):
 
 
 def main(ipg_csv: Path, mmseq_path: Path, fasta_paths: list[Path], out_csv: Path, summary_csv: Path, missing_file: Path):
-    ipg = pd.read_csv(ipg_csv, dtype=str)
+    if str(ipg_csv).endswith(".parquet"):
+        ipg = pd.read_parquet(ipg_csv)
+        # match read_csv(dtype=str): every value a string, every missing value missing
+        for col in ipg.columns:
+            ipg[col] = ipg[col].astype(object).map(lambda v: None if pd.isna(v) else str(v))
+    else:
+        ipg = pd.read_csv(ipg_csv, dtype=str)
     for c in ("protein", "product_name"):
         if c not in ipg.columns:
             raise SystemExit(f"ipg CSV must contain column: {c}")
@@ -151,22 +158,33 @@ def main(ipg_csv: Path, mmseq_path: Path, fasta_paths: list[Path], out_csv: Path
     ipg["mcr_subfamily"] = ipg["product_name"].apply(extract_subfamily).replace("", "missing")
     ipg["mcr_family"] = ipg.apply(lambda r: extract_family(r.get("product_name", ""), r.get("mcr_subfamily", "")), axis=1).replace("", "missing")
 
-    # build subject(ref)->family/sub mapping from IPG (prefer rows with subfamily)
+    # The family of a reference protein is read from its own record: the
+    # references are themselves nr proteins, so their product name is in this
+    # table. Accessions the deduplication folded into a row are indexed too --
+    # they denote the same protein, and without them a reference whose row was
+    # collapsed would have no family to give.
     prot_to_info = {}
+
+    def register(accession, candidate):
+        if not accession:
+            return
+        cur = prot_to_info.get(accession)
+        if cur is None or (not cur.get("mcr_subfamily") and candidate.get("mcr_subfamily")):
+            prot_to_info[accession] = candidate
+
+    has_xref = "source_protein_accessions" in ipg.columns
     for _, r in ipg.iterrows():
-        p = r["protein_n"]
-        if not p:
-            continue
         candidate = {
             "mcr_subfamily": None if (r.get("mcr_subfamily") or "").lower() == "missing" else (r.get("mcr_subfamily") or ""),
             "mcr_family": None if (r.get("mcr_family") or "").lower() == "missing" else (r.get("mcr_family") or ""),
         }
-        cur = prot_to_info.get(p)
-        if cur is None:
-            prot_to_info[p] = candidate
-        else:
-            if not cur.get("mcr_subfamily") and candidate.get("mcr_subfamily"):
-                prot_to_info[p] = candidate
+        register(r["protein_n"], candidate)
+        if has_xref and r.get("source_protein_accessions"):
+            try:
+                for acc in json.loads(r["source_protein_accessions"]):
+                    register(norm_pref(acc), candidate)
+            except (ValueError, TypeError):
+                pass
 
     # load mmseqs best hits per query
     best_by_q = load_mmseqs_best_by_query(mmseq_path)

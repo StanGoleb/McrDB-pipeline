@@ -10,9 +10,9 @@ from pathlib import Path
 # KONFIGURACJA
 # ==============================
 ROOT = Path(os.environ["MCRDB_ROOT"])
-INPUT_FILE = ROOT / "data/mmseqs/raw/mmsseqBestResults-23_06.m8"
+INPUT_FILE = ROOT / "data/mmseqs/raw/mcr_vs_nr.m8"
 OUTPUT_FASTA = ROOT / "data/mmseqs/processed/mmseqs_targets.faa"
-LOGFILE = ROOT / "logs/fetch_proteins_from_mmseqs.log"
+LOGFILE = ROOT / "logs/fetch_proteins.log"
 BATCH_SIZE = 100
 DELAY = 0.2
 API_KEY = os.environ.get("NCBI_API_KEY", "")

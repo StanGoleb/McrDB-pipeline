@@ -17,7 +17,6 @@ Outputs:
   results/neighborhoods/flankseq/flank_meta.tsv       (gene, product, strand, is_mcr)
 """
 import glob
-import json
 import os
 import sys
 from pathlib import Path
@@ -26,8 +25,7 @@ import pandas as pd
 from Bio import SeqIO
 
 ROOT = Path(os.environ["MCRDB_ROOT"])
-IPG = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
-NUC2ASM = ROOT / "data" / "nuccore" / "nuc_core_to_assembly.json"
+IPG = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup.parquet"
 GBROOTS = [ROOT / "data" / "nuccore" / "gb", ROOT / "data" / "nuccore" / "gb_patch", ROOT / "data" / "nuccore" / "gb_coex"]
 OUT = ROOT / "data" / "results" / "neighborhoods" / "flankseq"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -40,7 +38,7 @@ def core(accession):
 
 
 # mcr loci: contig -> [(start, end)], from the candidate set rather than from text
-ipg = pd.read_parquet(IPG, columns=["nucleotide", "start", "stop"])
+ipg = pd.read_parquet(IPG, columns=["nucleotide", "start", "stop", "assembly"])
 centres = {}
 for nuc, s, e in zip(ipg["nucleotide"], ipg["start"], ipg["stop"]):
     c = core(nuc)
@@ -53,12 +51,15 @@ for nuc, s, e in zip(ipg["nucleotide"], ipg["start"], ipg["stop"]):
     centres.setdefault(c, []).append(((lo + hi) / 2, min(lo, hi), max(lo, hi)))
 print(f"mcr loci: {sum(len(v) for v in centres.values()):,} on {len(centres):,} contigs", file=sys.stderr, flush=True)
 
-with open(NUC2ASM) as fh:
-    contig_asm = json.load(fh)
+# Which assembly each contig belongs to, from the deduplicated set itself.
+contig_asm = {}
+for nuc, asm in zip(ipg["nucleotide"], ipg["assembly"]):
+    c = core(nuc)
+    if c and isinstance(asm, str) and asm:
+        contig_asm.setdefault(c, asm)
 
-# Records with no assembly accession are filed under NO_ASM rather than under a
-# GCA_/GCF_ directory, and they are absent from nuc_core_to_assembly.json, so a
-# lookup that only consults the map misses all 2,245 of them.
+# A record with no assembly accession is filed under NO_ASM rather than under a
+# GCA_/GCF_ directory, so the lookup has to fall back to it.
 NO_ASM = "NO_ASM"
 
 

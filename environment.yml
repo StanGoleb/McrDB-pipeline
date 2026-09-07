@@ -1,0 +1,31 @@
+# The one environment every stage uses.
+#
+#   conda env create -f environment.yml
+#
+# The versions are those the published results were produced with. BiG-SCAPE
+# (stage 32) is not here: it is not packaged for conda and the stage builds its
+# own virtualenv on first run.
+name: mcrdb_env
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - mmseqs2=17.b804f
+  - genomad=1.11.1
+  - hmmer=3.4
+  - ncbi-amrfinderplus=4.0.23
+  - eggnog-mapper=2.1.13
+  - mob-suite=3.1.9
+  - islandpath=1.0.6
+  - clinker-py=0.0.32
+  - vcontact2=0.11.3
+  - prodigal=2.6.3
+  - blast=2.13.0
+  - diamond
+  - ncbi-datasets-cli
+  - biopython=1.85
+  - pandas
+  - pyarrow
+  - requests
+  - perl-bioperl

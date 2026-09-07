@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, json, re, sqlite3
+import argparse, json, re, sqlite3, sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import pandas as pd
@@ -189,41 +189,25 @@ def make_gene_label(is_mcr, mcr_subfamily, closest_subfamily,
 # ─────────────────────────────────────────────────────────────
 # loaders
 # ─────────────────────────────────────────────────────────────
-def load_contig_maps(gb_root: Path, gb_coex_root: Path):
-    contig_to_asm, contig_class, contig_full = {}, {}, {}
-    for d in [p for p in gb_root.iterdir() if p.is_dir()]:
-        asm = d.name
-        is_no_asm = asm == "NO_ASM"
-        for f in d.rglob("*"):
-            if not f.is_file(): continue
-            full, core = f.stem, strip_ver(f.stem)
-            if not core: continue
-            contig_full.setdefault(core, full)
-            contig_to_asm[core] = None if is_no_asm else asm
-            contig_class[core] = "mcr_contig"
-    for d in [p for p in gb_coex_root.iterdir() if p.is_dir()]:
-        asm = d.name
-        for f in d.rglob("*"):
-            if not f.is_file(): continue
-            full, core = f.stem, strip_ver(f.stem)
-            if not core: continue
-            contig_full.setdefault(core, full)
-            contig_to_asm.setdefault(core, asm)
-            contig_class.setdefault(core, "coex_contig")
-    return contig_to_asm, contig_class, contig_full
-
-def load_contig_lengths(meta_parquet: Path, meta_coex_parquet: Path):
-    lengths = {}
-    for p in (meta_parquet, meta_coex_parquet):
-        if p and p.exists():
-            df = pd.read_parquet(p, columns=["nucleotide", "length"])
-            for acc, ln in zip(df["nucleotide"], df["length"]):
-                if isinstance(acc, str) and pd.notna(ln):
-                    lengths[acc] = int(ln)
-        else:
-            print(f"[WARN] nuccore meta not found: {p}")
-    print(f"[INFO] Loaded {len(lengths):,} contig lengths")
-    return lengths
+def load_contigs(meta_parquet: Path, mcr_contigs: set):
+    """Every parsed contig: which assembly it belongs to, how long it is, and
+    whether it carries an mcr gene. A contig with an mcr gene is an mcr contig;
+    the rest are the other contigs of the same assemblies."""
+    if not meta_parquet.exists():
+        sys.exit(f"[FATAL] parsed contig metadata not found: {meta_parquet}")
+    df = pd.read_parquet(meta_parquet, columns=["nucleotide", "nuc_core", "length", "assembly"])
+    contig_to_asm, contig_class, contig_full, lengths = {}, {}, {}, {}
+    for acc, nuc, length, asm in zip(df["nucleotide"], df["nuc_core"], df["length"], df["assembly"]):
+        if not isinstance(nuc, str) or not nuc:
+            continue
+        contig_full.setdefault(nuc, acc)
+        contig_to_asm[nuc] = asm if isinstance(asm, str) and asm else None
+        contig_class[nuc] = "mcr_contig" if nuc in mcr_contigs else "coex_contig"
+        if pd.notna(length):
+            lengths[acc] = int(length)
+    n_mcr = sum(1 for v in contig_class.values() if v == "mcr_contig")
+    print(f"[INFO] {len(contig_full):,} contigs ({n_mcr:,} with mcr, {len(contig_full) - n_mcr:,} co-occurring)")
+    return contig_to_asm, contig_class, contig_full, lengths
 
 def load_genomad(path_tsv: Path):
     if not path_tsv.exists(): return {}
@@ -489,84 +473,45 @@ def build_locus_map(args):
         k = (prot, nuc)
         if k not in loci:
             loci[k] = {"amr": None, "metgene": None, "methmm": None,
-                       "hit_start": None, "hit_end": None, "contig_class": None}
+                       "hit_start": None, "hit_end": None}
         return loci[k]
 
-    def update_coords(entry, h, cclass):
+    def update_coords(entry, h):
         if entry["hit_start"] is None and h.get("hit_start") is not None:
             entry["hit_start"] = h["hit_start"]
             entry["hit_end"]   = h["hit_end"]
-        if entry["contig_class"] is None:
-            entry["contig_class"] = cclass
 
-    print("[INFO] Loading AMRFinder (mcr)...")
+    print("[INFO] Loading AMRFinder...")
     for f in sorted(Path(args.amrfinder_dir).glob("*.tsv")):
         for h in iter_amr(f):
             prot, nuc = h["protein_accession"], h["nuc_core"]
             if not prot or not nuc: continue
             e = get_or_create(prot, nuc)
-            update_coords(e, h, "mcr_contig")
+            update_coords(e, h)
             old = e["amr"]
             if old is None or (h["amr_pident"] or 0) > (old["amr_pident"] or 0):
                 e["amr"] = h
 
-    print("[INFO] Loading AMRFinder (coex)...")
-    for f in sorted(Path(args.amrfinder_coex_dir).glob("*.tsv")):
-        for h in iter_amr(f):
-            prot, nuc = h["protein_accession"], h["nuc_core"]
-            if not prot or not nuc: continue
-            e = get_or_create(prot, nuc)
-            update_coords(e, h, "coex_contig")
-            old = e["amr"]
-            if old is None or (h["amr_pident"] or 0) > (old["amr_pident"] or 0):
-                e["amr"] = h
-
-    print("[INFO] Loading MetgeneDB (mcr)...")
+    print("[INFO] Loading MetgeneDB...")
     if Path(args.metgenedb_file).exists():
         for h in iter_metgenedb(Path(args.metgenedb_file)):
             prot, nuc = h["protein_accession"], h["nuc_core"]
             if not prot or not nuc: continue
             e = get_or_create(prot, nuc)
-            update_coords(e, h, "mcr_contig")
+            update_coords(e, h)
             old = e["metgene"]
             ev_new = h["evalue_sort"] if h["evalue_sort"] is not None else 1e300
             ev_old = old["evalue_sort"] if (old and old["evalue_sort"] is not None) else 1e300
             if old is None or ev_new < ev_old:
                 e["metgene"] = h
 
-    print("[INFO] Loading MetgeneDB (coex)...")
-    if Path(args.metgenedb_coex_file).exists():
-        for h in iter_metgenedb(Path(args.metgenedb_coex_file)):
-            prot, nuc = h["protein_accession"], h["nuc_core"]
-            if not prot or not nuc: continue
-            e = get_or_create(prot, nuc)
-            update_coords(e, h, "coex_contig")
-            old = e["metgene"]
-            ev_new = h["evalue_sort"] if h["evalue_sort"] is not None else 1e300
-            ev_old = old["evalue_sort"] if (old and old["evalue_sort"] is not None) else 1e300
-            if old is None or ev_new < ev_old:
-                e["metgene"] = h
-
-    print("[INFO] Loading MetHMM (mcr)...")
-    if Path(args.methmm_file).exists():
-        for h in iter_methmm(Path(args.methmm_file)):
-            prot, nuc = h["protein_accession"], h["nuc_core"]
-            if not prot or not nuc: continue
-            e = get_or_create(prot, nuc)
-            update_coords(e, h, "mcr_contig")
-            old = e["methmm"]
-            ev_new = h["evalue_sort"] if h["evalue_sort"] is not None else 1e300
-            ev_old = old["evalue_sort"] if (old and old["evalue_sort"] is not None) else 1e300
-            if old is None or ev_new < ev_old:
-                e["methmm"] = h
-
-    print("[INFO] Loading MetHMM (coex)...")
-    for f in sorted(Path(args.methmm_coex_dir).glob("*.tbl")):
+    print("[INFO] Loading MetHMM...")
+    for f in sorted(Path(args.methmm_dir).glob("*.tbl")):
         for h in iter_methmm(f):
             prot, nuc = h["protein_accession"], h["nuc_core"]
             if not prot or not nuc: continue
             e = get_or_create(prot, nuc)
-            update_coords(e, h, "coex_contig")
+            update_coords(e, h)
             old = e["methmm"]
             ev_new = h["evalue_sort"] if h["evalue_sort"] is not None else 1e300
             ev_old = old["evalue_sort"] if (old and old["evalue_sort"] is not None) else 1e300
@@ -580,11 +525,10 @@ def build_locus_map(args):
 # main
 # ─────────────────────────────────────────────────────────────
 def main(args):
-    contig_to_asm, contig_class_map, contig_full = load_contig_maps(
-        Path(args.gb_root), Path(args.gb_coex_root))
-    contig_len = load_contig_lengths(Path(args.nuccore_meta), Path(args.nuccore_meta_coex))
-    genomad    = load_genomad(Path(args.genomad_tsv))
     pair_meta, mcr_by_contig, mcr_by_asm, annot_env_by_asm = load_proteins(Path(args.proteins_sqlite))
+    contig_to_asm, contig_class_map, contig_full, contig_len = load_contigs(
+        Path(args.nuccore_meta), set(mcr_by_contig))
+    genomad    = load_genomad(Path(args.genomad_tsv))
     cds_idx    = load_cds(Path(args.cds_parquet))
 
     mob_meta, mge_meta = load_mobsuite(
@@ -660,7 +604,7 @@ def main(args):
         contig        = contig_full.get(nuc, nuc)
         asm           = contig_to_asm.get(nuc)
         asm_or_contig = asm if asm else contig
-        cclass        = entry["contig_class"] or contig_class_map.get(nuc, "unknown")
+        cclass        = contig_class_map.get(nuc, "unknown")
 
         pmeta       = pair_meta.get((prot, nuc), {})
         protein_key = pmeta.get("protein_id")
@@ -785,18 +729,12 @@ def _insert_hits(cur, rows):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gb_root",                default="data/nuccore/gb")
-    ap.add_argument("--gb_coex_root",           default="data/nuccore/gb_coex")
     ap.add_argument("--amrfinder_dir",          default="data/results/amrfinder")
-    ap.add_argument("--amrfinder_coex_dir",     default="data/results/amrfinder_coex")
     ap.add_argument("--metgenedb_file",         default="data/results/metgenedb/proteins_vs_metgenedb.m8")
-    ap.add_argument("--metgenedb_coex_file",    default="data/results/metgenedb_coex/proteins_vs_metgenedb.m8")
-    ap.add_argument("--methmm_file",            default="data/results/methmm/methmm_all_vs_all.tbl")
-    ap.add_argument("--methmm_coex_dir",        default="data/results/methmm_coex")
+    ap.add_argument("--methmm_dir",             default="data/results/methmm")
     ap.add_argument("--proteins_sqlite",        default="data/results/extracted_metadata/proteins_v2.sqlite")
     ap.add_argument("--cds_parquet",            default="data/assemblies/parsed/cds_features_annotated.parquet")
     ap.add_argument("--nuccore_meta",           default="data/assemblies/parsed/nuccore_meta.parquet")
-    ap.add_argument("--nuccore_meta_coex",      default="data/assemblies/parsed_coex/nuccore_meta.parquet")
     ap.add_argument("--genomad_tsv",            default="data/results/genomad/nuccore_contigs_aggregated_classification/nuccore_contigs_aggregated_classification.tsv")
     ap.add_argument("--mobsuite_contig_report", default="data/results/mobsuite/contig_report.txt")
     ap.add_argument("--mobsuite_mge_report",    default="data/results/mobsuite/mge.report.txt")

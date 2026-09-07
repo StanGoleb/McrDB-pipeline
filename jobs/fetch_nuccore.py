@@ -1,174 +1,170 @@
 #!/usr/bin/env python3
+"""Fetch the GenBank record of every contig the analysis needs.
+
+Two sets, both derived from the deduplicated table rather than from a list kept
+by hand:
+
+  the contigs that carry a candidate mcr gene            -> data/nuccore/gb
+  the other contigs of the assemblies those sit in       -> data/nuccore/gb_coex
+
+The second set is what makes it possible to ask whether a gene found next to mcr
+is elsewhere in the same genome; the contig list per assembly comes from NCBI
+datasets and is cached, so a re-run does not query it again. A contig with no
+assembly accession is filed under NO_ASM.
+
+Records already on disk are skipped, so the stage can be resubmitted.
+"""
+import json
 import os
-import requests, time
-from pathlib import Path
+import subprocess
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
-import csv
+from pathlib import Path
 
-# Hardcoded configuration (following your fetch_nuccore.py style)
+import pandas as pd
+import requests
+
 ROOT = Path(os.environ["MCRDB_ROOT"])
-CSV = ROOT / "summary" / "3103" / "assembly_to_nuc_all_from_ftp_updated.csv"
-NUCCORE_DIR_NEW = ROOT / "data" / "nuccore" / "gb_3101_coex"
-NUCCORE_DIR_OLD = ROOT / "data" / "nuccore" / "gb_3101"
-LOGFILE = ROOT / "logs" / "fetch_nuccore_3101_coex.log"
+IPG = ROOT / "data/ipg/dedup/ipg_dedup.parquet"
+GB_MCR = ROOT / "data/nuccore/gb"
+GB_SIBLING = ROOT / "data/nuccore/gb_coex"
+GB_PATCH = ROOT / "data/nuccore/gb_patch"
+ASM_CONTIGS = ROOT / "data/nuccore/assembly_contigs.tsv"
+LOGFILE = ROOT / "logs/fetch_nuccore.log"
+
 API_KEY = os.environ.get("NCBI_API_KEY", "")
 EMAIL = os.environ.get("EDIRECT_EMAIL", "")
-THREADS = 16
-TIMEOUT = 90
-PROGRESS_EVERY = 10
-RETRIES = 3
-EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+if not API_KEY or "PASTE" in API_KEY.upper() or len(API_KEY) < 20:
+    API_KEY = ""          # an invalid key is rejected outright, no key just rate-limits
+THREADS = int(os.environ.get("NUCCORE_THREADS", "8" if API_KEY else "3"))
+EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+RETRIES, TIMEOUT = 3, 180
 
-NUCCORE_DIR_NEW.mkdir(parents=True, exist_ok=True)
-LOGFILE.parent.mkdir(parents=True, exist_ok=True)
+session = requests.Session()
+session.headers.update({"User-Agent": f"mcrdb-fetcher ({EMAIL})"})
+
 
 def log(msg):
-    ts = datetime.now().strftime("[%Y-%m-%d %H:%M:%S]")
-    line = f"{ts} {msg}"
+    line = f"{datetime.now():[%Y-%m-%d %H:%M:%S]} {msg}"
     print(line, flush=True)
-    try:
-        with open(LOGFILE, "a") as f:
-            f.write(line + "\n")
-    except Exception:
-        pass
+    LOGFILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(LOGFILE, "a") as fh:
+        fh.write(line + "\n")
 
-def read_csv(csv_path):
-    """Read CSV (tab-separated) with optional header and return list of (assembly, [nuc_ids])."""
-    assemblies = []
-    if not csv_path.exists():
-        raise FileNotFoundError(f"{csv_path} not found")
-    with open(csv_path, "r") as fh:
-        first = fh.readline().rstrip("\n")
-        # if the first line looks like a comma header, skip it
-        if first.lower().startswith("assembly,") or first.lower().startswith("assembly\t"):
-            pass
-        else:
-            # first line is data
-            fh.seek(0)
-        for line in fh:
-            line = line.rstrip("\n")
-            if not line:
-                continue
-            parts = line.split("\t")
-            asm = parts[0].strip() if len(parts) >= 1 else ""
-            acc_field = parts[2].strip() if len(parts) >= 3 else ""
-            if not acc_field:
-                nucs = []
-            else:
-                nucs = [a.strip() for a in acc_field.split(",") if a.strip()]
-            assemblies.append((asm, nucs))
-    return assemblies
 
-# requests session (transport retry for transient network errors)
-session = requests.Session()
-session.headers.update({"User-Agent": f"mgr-fetcher ({EMAIL})"})
+def core(acc):
+    return str(acc or "").split(".", 1)[0]
 
-def fetch_nucleotide(nuc_id, asm_id, session):
-    outdir = NUCCORE_DIR_NEW / asm_id
+
+def on_disk(nuc):
+    for root in (GB_MCR, GB_SIBLING, GB_PATCH):
+        if not root.is_dir():
+            continue
+        for hit in root.glob(f"*/{core(nuc)}*.gb*"):
+            if hit.stat().st_size > 0:
+                return True
+    return False
+
+
+def fetch(nuc, outdir):
     outdir.mkdir(parents=True, exist_ok=True)
-    outpath = outdir / f"{nuc_id}.gb"
-
-    # skip if already present in new dir
-    if outpath.exists() and outpath.stat().st_size > 0:
-        return ("skip", nuc_id)
-
-    # skip if present in old gb_3101 dir
-    altpath = NUCCORE_DIR_OLD / asm_id / f"{nuc_id}.gb"
-    if altpath.exists() and altpath.stat().st_size > 0:
-        return ("skip", nuc_id)
-
-    data = {
-        "db": "nuccore",
-        "id": nuc_id,
-        "retmode": "text",
-        "rettype": "gbwithparts",
-        "email": EMAIL,
-        "api_key": API_KEY,
-    }
-
+    outpath = outdir / f"{nuc}.gb"
+    data = {"db": "nuccore", "id": nuc, "rettype": "gbwithparts", "retmode": "text"}
+    if API_KEY:
+        data["api_key"] = API_KEY
+    if EMAIL:
+        data["email"] = EMAIL
     for attempt in range(1, RETRIES + 1):
         try:
-            r = session.post(EFETCH_URL, data=data, timeout=TIMEOUT)
-            txt = r.text or ""
-            if r.status_code == 200 and "LOCUS" in txt:
-                with open(outpath, "w") as f:
-                    f.write(txt)
-                return ("ok", nuc_id)
-            else:
-                log(f"[WARN] efetch returned code={r.status_code} for {nuc_id} (asm {asm_id}), len={len(txt)}; attempt {attempt}/{RETRIES}")
-                if attempt < RETRIES:
-                    time.sleep(2 ** attempt)
+            r = session.post(EFETCH, data=data, timeout=TIMEOUT)
+            if r.status_code == 200 and r.text.startswith("LOCUS"):
+                outpath.write_text(r.text)
+                return "ok"
+        except Exception:                                        # noqa: BLE001
+            pass
+        time.sleep(2 * attempt)
+    return "failed"
+
+
+def assembly_contigs(assemblies):
+    """Every contig of each assembly, from NCBI datasets, cached on disk."""
+    cache = {}
+    if ASM_CONTIGS.exists():
+        for line in ASM_CONTIGS.read_text().splitlines()[1:]:
+            parts = line.split("\t")
+            if len(parts) == 2:
+                cache[parts[0]] = parts[1].split(",") if parts[1] else []
+    todo = [a for a in assemblies if a not in cache]
+    log(f"[INFO] contig lists: {len(cache):,} cached, {len(todo):,} to look up")
+    for i, asm in enumerate(todo, 1):
+        try:
+            out = subprocess.run(
+                ["datasets", "summary", "genome", "accession", asm,
+                 "--report", "sequence", "--as-json-lines"],
+                capture_output=True, text=True, timeout=180, check=False,
+            ).stdout
+            accs = []
+            for line in out.splitlines():
+                if not line.strip():
                     continue
-                return ("empty", nuc_id)
-        except Exception as e:
-            log(f"[ERROR] exception fetching {nuc_id} (asm {asm_id}) attempt {attempt}/{RETRIES}: {e}")
-            if attempt < RETRIES:
-                time.sleep(2 ** attempt)
-                continue
-            return ("error", f"{nuc_id}:{e}")
-    return ("error", nuc_id)
+                rec = json.loads(line)
+                acc = rec.get("genbank_accession") or rec.get("refseq_accession")
+                if acc:
+                    accs.append(acc)
+            cache[asm] = accs
+        except Exception as exc:                                  # noqa: BLE001
+            log(f"[WARN] {asm}: contig list failed: {type(exc).__name__}")
+            cache[asm] = []
+        if i % 200 == 0:
+            log(f"[PROG] contig lists {i:,}/{len(todo):,}")
+    ASM_CONTIGS.parent.mkdir(parents=True, exist_ok=True)
+    with open(ASM_CONTIGS, "w") as fh:
+        fh.write("assembly\tcontigs\n")
+        for asm, accs in sorted(cache.items()):
+            fh.write(f"{asm}\t{','.join(accs)}\n")
+    return cache
 
-def process_assembly(asm, nucs):
-    if not nucs:
-        log(f"[ASM] {asm}: no nucleotide accessions, skipping")
-        return {"asm": asm, "total": 0, "ok": 0, "skip": 0, "empty": 0, "error": 0}
 
-    log(f"\n[ASM] {asm}: {len(nucs)} contig(s) to check")
-    done = skip = empty = err = 0
-    total = len(nucs)
-
+def run(tasks, label):
+    done = {"ok": 0, "failed": 0, "skip": 0}
     with ThreadPoolExecutor(THREADS) as ex:
-        futs = {ex.submit(fetch_nucleotide, n, asm, session): n for n in nucs}
+        futs = {}
+        for nuc, outdir in tasks:
+            if on_disk(nuc):
+                done["skip"] += 1
+                continue
+            futs[ex.submit(fetch, nuc, outdir)] = nuc
         for i, fut in enumerate(as_completed(futs), 1):
-            try:
-                s, info = fut.result()
-            except Exception as e:
-                s = "error"
-                info = f"exception:{e}"
-                log(f"[ERROR] Unhandled exception for {asm}: {e}")
-            if s == "ok":
-                done += 1
-            elif s == "skip":
-                skip += 1
-            elif s == "empty":
-                empty += 1
-            else:
-                err += 1
-            if i % PROGRESS_EVERY == 0 or i == total:
-                log(f"[PROG] {asm}: {i}/{total} ok={done} skip={skip} empty={empty} err={err}")
+            done[fut.result()] += 1
+            if i % 200 == 0:
+                log(f"[PROG] {label} {i:,}/{len(futs):,}  {done}")
+    log(f"[DONE] {label}: {done}")
+    return done
 
-    log(f"[ASM DONE] {asm}: total={total} ok={done} skip={skip} empty={empty} err={err}")
-    return {"asm": asm, "total": total, "ok": done, "skip": skip, "empty": empty, "error": err}
 
 def main():
-    try:
-        assemblies = read_csv(CSV)
-    except Exception as e:
-        log(f"[FATAL] Cannot read CSV {CSV}: {e}")
-        raise SystemExit(2)
+    if not IPG.exists():
+        sys.exit(f"missing {IPG}")
+    ipg = pd.read_parquet(IPG, columns=["nucleotide", "assembly"])
+    mcr = {}
+    for nuc, asm in zip(ipg["nucleotide"], ipg["assembly"]):
+        if isinstance(nuc, str) and nuc:
+            mcr.setdefault(nuc, asm if isinstance(asm, str) and asm else "")
+    log(f"[INIT] {len(mcr):,} contigs carry a candidate")
 
-    log(f"[INIT] Loading the assembly list from {CSV}: {len(assemblies):,} entries")
-    overall = {"total_assemblies": len(assemblies), "processed": 0, "total_contigs": 0, "ok":0, "skip":0, "empty":0, "error":0}
+    run([(nuc, GB_MCR / (asm or "NO_ASM")) for nuc, asm in mcr.items()], "mcr contigs")
 
-    for idx, (asm, nucs) in enumerate(assemblies, 1):
-        log(f"Processing assembly {idx}/{len(assemblies)}: {asm}")
-        res = process_assembly(asm, nucs)
-        overall["processed"] += 1
-        overall["total_contigs"] += res.get("total", 0)
-        overall["ok"] += res.get("ok", 0)
-        overall["skip"] += res.get("skip", 0)
-        overall["empty"] += res.get("empty", 0)
-        overall["error"] += res.get("error", 0)
+    assemblies = sorted({a for a in mcr.values() if a})
+    contigs = assembly_contigs(assemblies)
+    have = {core(n) for n in mcr}
+    siblings = [(acc, GB_SIBLING / asm)
+                for asm in assemblies for acc in contigs.get(asm, [])
+                if core(acc) not in have]
+    log(f"[INIT] {len(siblings):,} other contigs in those assemblies")
+    run(siblings, "co-occurring contigs")
 
-    log("\n[SUMMARY]")
-    log(f"  assemblies processed: {overall['processed']}/{overall['total_assemblies']}")
-    log(f"  total contigs considered: {overall['total_contigs']}")
-    log(f"  ok fetched: {overall['ok']}")
-    log(f"  skipped (already present): {overall['skip']}")
-    log(f"  empty responses: {overall['empty']}")
-    log(f"  errors: {overall['error']}")
-    log("[DONE] Fetch nuccore gb_3101_coex finished")
 
 if __name__ == "__main__":
     main()

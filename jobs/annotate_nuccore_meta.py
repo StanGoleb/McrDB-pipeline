@@ -6,9 +6,9 @@ from pathlib import Path
 from datetime import datetime
 
 ROOT = Path(os.environ["MCRDB_ROOT"])
-NUCCORE_META = ROOT / "data/assemblies_3101/parsed/nuccore_meta.parquet"
-IPG_DEDUP = ROOT / "data/ipg/dedup/ipg_dedup_v5.parquet"
-GB_DIR = ROOT / "data/nuccore/gb_3101"
+NUCCORE_META = ROOT / "data/assemblies/parsed/nuccore_meta.parquet"
+IPG_DEDUP = ROOT / "data/ipg/dedup/ipg_dedup.parquet"
+GB_DIR = ROOT / "data/nuccore/gb"
 OUT_DIR = ROOT / "data/nuccore/meta"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 LOG = ROOT / "logs/annotate_nuccore_meta.log"

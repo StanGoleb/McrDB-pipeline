@@ -9,8 +9,8 @@ import math
 from pathlib import Path
 
 ROOT         = Path(os.environ["MCRDB_ROOT"])
-INPUT_FAA    = ROOT / "data/assemblies/parsed_coex/nuccore_proteins.faa"
-OUT_DIR      = ROOT / "data/assemblies/split_10k_coex"
+INPUT_FAA    = ROOT / "data/assemblies/parsed/nuccore_proteins.faa"
+OUT_DIR      = ROOT / "data/assemblies/split_10k"
 BATCH_DIR    = OUT_DIR / "batch_files"
 MAX_PROTEINS = 10_000
 N_PARTS      = 12

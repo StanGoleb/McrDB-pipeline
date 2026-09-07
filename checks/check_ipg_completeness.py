@@ -32,7 +32,7 @@ def read_accessions(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ipg", default=ROOT / "data/ipg/raw/ipg_full_plus_309.parquet")
+    ap.add_argument("--ipg", default=ROOT / "data/ipg/raw/ipg_full.parquet")
     ap.add_argument("--queried", default=ROOT / "data/mmseqs/processed/mmseqs_targets.faa",
                     help="FASTA/txt of the protein accessions IPG was queried for")
     ap.add_argument("--report", default=ROOT / "logs/check_ipg_completeness.txt")

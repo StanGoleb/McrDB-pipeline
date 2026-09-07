@@ -3,12 +3,12 @@ import os
 """
 Extract deduplicated protein sequences.
 
-- Reads protein accession list from data/ipg/dedup/ipg_dedup_v5.parquet (column 'protein')
+- Reads the protein accession list from data/ipg/dedup/ipg_dedup.parquet (column 'protein')
 - Produces:
-    data/results/116VsAll/filtered_proteins.ids          (one accession per line)
-    data/results/116VsAll/filtered_proteins.fasta        (FASTA with ALL matched records from local file; keeps original headers)
-    data/results/116VsAll/unique_proteins.fasta          (FASTA with ONE record per accession; header is canonical accession only)
-    data/results/116VsAll/missing_filtered_proteins.ids  (accessions not found in local FASTA)
+    data/results/AllVs116/filtered_proteins.ids          (one accession per line)
+    data/results/AllVs116/filtered_proteins.fasta        (FASTA with ALL matched records from local file; keeps original headers)
+    data/results/AllVs116/unique_proteins.fasta          (FASTA with ONE record per accession; header is canonical accession only)
+    data/results/AllVs116/missing_filtered_proteins.ids  (accessions not found in local FASTA)
 
 - Matching strategy: match by first token of FASTA header (fast and aligns with common headers).
 - Hardcoded paths (matches project layout).
@@ -21,10 +21,10 @@ from pathlib import Path
 import time
 
 ROOT = Path(os.environ["MCRDB_ROOT"])
-PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup_v5.parquet"
+PARQ = ROOT / "data" / "ipg" / "dedup" / "ipg_dedup.parquet"
 PROTEIN_FA = ROOT / "data" / "assemblies" / "parsed" / "nuccore_proteins.faa"
 
-OUT_DIR = ROOT / "data" / "results" / "116VsAll"
+OUT_DIR = ROOT / "data" / "results" / "AllVs116"
 OUT_IDS = OUT_DIR / "filtered_proteins.ids"
 OUT_FASTA = OUT_DIR / "filtered_proteins.fasta"
 OUT_UNIQUE_FASTA = OUT_DIR / "unique_proteins.fasta"

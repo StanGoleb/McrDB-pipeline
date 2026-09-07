@@ -28,7 +28,7 @@ ND = ROOT / "data" / "results" / "neighborhoods"
 
 CLUST = str(ND / "flankseq" / "clust_cluster.tsv")
 META = str(ND / "flankseq" / "flank_meta.tsv")
-THRESHOLD = 0.5
+THRESHOLD = float(os.environ.get("NEIGHBOURHOOD_JACCARD", "0.5"))
 # How many variants of a group clinker draws. This is a rendering limit, not an
 # analytical one: a figure with hundreds of stacked loci cannot be read. Every
 # variant is still written to the variant map and counted, so the reported

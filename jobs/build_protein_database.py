@@ -354,6 +354,11 @@ def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], ge
 
             # --- manual environment annotation ---
             "annotated_environment": annot_env_map.get((protein_acc, nucleotide)),
+
+            # --- what the deduplication folded into this row ---
+            "source_protein_accessions": r.get("source_protein_accessions"),
+            "source_nucleotide_accessions": r.get("source_nucleotide_accessions"),
+            "source_dbs": r.get("source_dbs"),
         })
 
     df = pd.DataFrame(rows)
