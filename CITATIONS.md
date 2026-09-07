@@ -11,7 +11,8 @@ the flanking proteins (stages 28, 31) and of the plasmid proteins (stage 33).
 Steinegger M, Söding J. MMseqs2 enables sensitive protein sequence searching for
 the analysis of massive data sets. *Nature Biotechnology*, 2017.
 
-**BLAST+** 2.13.0. Used by AMRFinderPlus and by TnComp_finder.
+**BLAST+** 2.13.0, the build AMRFinderPlus was pointed at through `BLAST_BIN`.
+Also used by TnComp_finder.
 Camacho C, Coulouris G, Avagyan V, et al. BLAST+: architecture and applications.
 *BMC Bioinformatics*, 2009.
 

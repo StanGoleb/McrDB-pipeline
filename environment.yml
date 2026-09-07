@@ -4,7 +4,8 @@
 #
 # The versions are those the published results were produced with. BiG-SCAPE
 # (stage 32) is not here: it is not packaged for conda and the stage builds its
-# own virtualenv on first run.
+# own virtualenv on first run. BLAST+ is left unpinned here because
+# AMRFinderPlus is pointed at its own build through BLAST_BIN in .env.
 name: mcrdb_env
 channels:
   - conda-forge
@@ -21,7 +22,7 @@ dependencies:
   - clinker-py=0.0.32
   - vcontact2=0.11.3
   - prodigal=2.6.3
-  - blast=2.13.0
+  - blast
   - diamond
   - ncbi-datasets-cli
   - biopython=1.85
