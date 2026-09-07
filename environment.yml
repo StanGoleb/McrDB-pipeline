@@ -17,7 +17,7 @@ dependencies:
   - hmmer=3.4
   - ncbi-amrfinderplus=4.0.23
   - eggnog-mapper=2.1.13
-  - mob-suite=3.1.9
+  - mob_suite=3.1.9
   - islandpath=1.0.6
   - clinker-py=0.0.32
   - vcontact2=0.11.3
