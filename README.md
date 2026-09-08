@@ -65,6 +65,11 @@ geNomad, MOB-suite and TnComp_finder read the contigs that carry mcr. The
 protein annotations cover every CDS of every fetched record, mcr contigs and the
 other contigs of their assemblies alike.
 
+Islands are called on the mcr contigs geNomad assigns to chromosome.
+IslandPath-DIMOB is one of the four methods IslandViewer integrates and the only
+one that applies here: the other three need a closed genome, or close relatives
+to compare against.
+
 ### 3. Classifying each record
 
 | stage | command | in | out |

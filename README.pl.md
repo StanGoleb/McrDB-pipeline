@@ -64,6 +64,11 @@ geNomad, MOB-suite i TnComp_finder czytają kontigi niosące mcr. Adnotacje
 białkowe obejmują każdy CDS każdego pobranego rekordu — zarówno kontigi z mcr,
 jak i pozostałe kontigi ich assembly.
 
+Wyspy liczone są na kontigach mcr, które geNomad przypisał do chromosomu.
+IslandPath-DIMOB to jedna z czterech metod składających się na IslandViewer
+i jedyna stosowalna tutaj: pozostałe trzy wymagają zamkniętego genomu albo
+blisko spokrewnionych genomów do porównania.
+
 ### 3. Klasyfikacja rekordów
 
 | etap | komenda | in | out |
