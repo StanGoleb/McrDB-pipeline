@@ -259,7 +259,7 @@ def main(
     # optionally build separate mmseqs DB
     if mmseqs_path is not None:
         if not mmseqs_path.exists():
-            print(f"[WARN] mmseqs file not found: {mmseqs_path} — skipping mmseqs import")
+            print(f"[WARN] mmseqs file not found: {mmseqs_path} - skipping mmseqs import")
             return
 
         # build prot_map from dataframe (accession -> (mcr_family, mcr_subfamily))

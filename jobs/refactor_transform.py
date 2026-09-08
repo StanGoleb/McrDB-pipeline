@@ -188,7 +188,7 @@ COL_ORDER = [
 
 
 def _ver_strip(acc):
-    """Version-only strip, KEEPING any RefSeq prefix — matches build_genome_database.strip_ver."""
+    """Version-only strip, KEEPING any RefSeq prefix - matches build_genome_database.strip_ver."""
     if not isinstance(acc, str) or not acc:
         return None
     return acc.split(".", 1)[0]

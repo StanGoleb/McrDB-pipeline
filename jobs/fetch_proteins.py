@@ -66,7 +66,7 @@ def fetch_batch(ids):
         r.raise_for_status()
         return r.text
     except Exception as e:
-        log(f"[WARN] Batch {ids[0]}–{ids[-1]}: {e}")
+        log(f"[WARN] Batch {ids[0]}-{ids[-1]}: {e}")
         return ""
 
 log("[INIT] Rozpoczynam pobieranie sekwencji z NCBI...")

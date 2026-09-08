@@ -162,17 +162,17 @@ def load_genomad_scores(path: Optional[Path]) -> Dict[str, Tuple[Optional[float]
         return out
     path = Path(path)
     if not path.exists():
-        print(f"[WARN] Genomad file not found: {path} — skipping genomad")
+        print(f"[WARN] Genomad file not found: {path} - skipping genomad")
         return out
     try:
         gdf = pd.read_csv(path, sep="\t", dtype=str)
     except Exception as e:
-        print(f"[WARN] Failed reading genomad TSV {path}: {e} — skipping genomad")
+        print(f"[WARN] Failed reading genomad TSV {path}: {e} - skipping genomad")
         return out
     required = {"seq_name", "chromosome_score", "plasmid_score", "virus_score"}
     present = set(gdf.columns)
     if not {"seq_name"}.issubset(present):
-        print(f"[WARN] genomad TSV missing seq_name column — skipping genomad")
+        print(f"[WARN] genomad TSV missing seq_name column - skipping genomad")
         return out
     for _, r in gdf.iterrows():
         key = r.get("seq_name")
@@ -232,7 +232,7 @@ def load_hand_annotated_env(path: Optional[Path]) -> Dict[tuple, Optional[str]]:
         return {}
     p = Path(path)
     if not p.exists():
-        print(f"[WARN] hand_annotated file not found: {p} — annotated_environment will be NULL")
+        print(f"[WARN] hand_annotated file not found: {p} - annotated_environment will be NULL")
         return {}
     try:
         df = pd.read_csv(p, dtype=str, usecols=["protein_accession", "nucleotide_accession",
@@ -310,7 +310,7 @@ def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], ge
         fam, subfam = extract_mcr_family_subfamily(product)
 
         # NOTE: geNomad is a contig-wide annotation and is stored in the genome
-        # database (genomes.sqlite, per contig/hit) — it is intentionally NOT
+        # database (genomes.sqlite, per contig/hit) - it is intentionally NOT
         # carried on protein rows.
 
         rows.append({

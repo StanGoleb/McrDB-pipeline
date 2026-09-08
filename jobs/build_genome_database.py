@@ -167,7 +167,7 @@ def init_db(path: Path):
     return conn
 
 # ─────────────────────────────────────────────────────────────
-# gene_label — priorytetyzowana etykieta
+# gene_label - priorytetyzowana etykieta
 # ─────────────────────────────────────────────────────────────
 def make_gene_label(is_mcr, mcr_subfamily, closest_subfamily,
                     amr_gene, amr_class,

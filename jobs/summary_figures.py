@@ -171,7 +171,7 @@ hi95 = q(G, "SELECT COUNT(*) FROM hits WHERE is_arg=1 AND amr_pident>=95 AND amr
 mid = q(G, "SELECT COUNT(*) FROM hits WHERE is_arg=1 AND amr_qcov>=95 AND amr_pident>=75 AND amr_pident<95")[0][0]
 low = q(G, "SELECT COUNT(*) FROM hits WHERE is_arg=1 AND (amr_qcov<95 OR amr_pident<75)")[0][0]
 fig, ax = plt.subplots(figsize=(6.0, 2.8))
-labels = ["≥95% id & ≥95% cov", "≥95% cov, 75–95% id", "below"]
+labels = ["≥95% id & ≥95% cov", "≥95% cov, 75-95% id", "below"]
 vals = [hi95, mid, low]
 ax.barh(labels[::-1], vals[::-1], color=[C[5], C[3], C[1]][::-1], height=0.6)
 for i, v in enumerate(vals[::-1]):
