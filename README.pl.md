@@ -24,19 +24,21 @@ Figurę odtwarza `python3 utils/make_pipeline_figure.py docs/figures`.
 
 Ścieżki w tabelach są względem katalogu z danymi.
 
+W kolumnie komend stoi to, co faktycznie liczy: narzędzie i istotne ustawienia. Gdzie etap uruchamia wyłącznie kod z tego repozytorium, komendą jest skrypt; gdzie steruje narzędziem, skrypt jest w nawiasie.
+
 ### 1. Zbieranie rekordów
 
 | etap | komenda | in | out |
 |------|---------|----|-----|
 | `01_search_nr` | `mmseqs search … -s 7.5 --min-seq-id 0.5 -c 0.6` | białka referencyjne mcr, nr | `mmseqs/raw/mcr_vs_nr.m8` |
-| `02_fetch_proteins` | `jobs/fetch_proteins.py` | `mmseqs/raw/mcr_vs_nr.m8` | `mmseqs/processed/mmseqs_targets.faa` |
-| `03_fetch_ipg` | `jobs/fetch_ipg.py` | `mmseqs/processed/mmseqs_targets.faa` | `ipg/raw/ipg_full.parquet` |
+| `02_fetch_proteins` | `efetch db=protein rettype=fasta` (`jobs/fetch_proteins.py`) | `mmseqs/raw/mcr_vs_nr.m8` | `mmseqs/processed/mmseqs_targets.faa` |
+| `03_fetch_ipg` | `efetch db=ipg retmode=xml` (`jobs/fetch_ipg.py`) | `mmseqs/processed/mmseqs_targets.faa` | `ipg/raw/ipg_full.parquet` |
 | `04_dedup` | `jobs/dedup.py` | `ipg/raw/ipg_full.parquet` | `ipg/dedup/ipg_dedup.parquet` |
-| `05_fetch_nuccore` | `jobs/fetch_nuccore.py` | `ipg/dedup/ipg_dedup.parquet` | `nuccore/gb/`, `nuccore/gb_coex/` |
-| `06_parse_nuccore` | `jobs/parse_nuccore.py` | `nuccore/gb/`, `nuccore/gb_coex/` | `assemblies/parsed/`: metadane kontigów, tabela CDS, translacje CDS, sekwencje kontigów |
+| `05_fetch_nuccore` | `datasets summary genome accession --report sequence`, then `efetch db=nuccore rettype=gbwithparts` (`jobs/fetch_nuccore.py`) | `ipg/dedup/ipg_dedup.parquet` | `nuccore/gb/`, `nuccore/gb_coex/` |
+| `06_parse_nuccore` | `Bio.SeqIO.parse(…, "genbank")` (`jobs/parse_nuccore.py`) | `nuccore/gb/`, `nuccore/gb_coex/` | `assemblies/parsed/`: metadane kontigów, tabela CDS, translacje CDS, sekwencje kontigów |
 | `07_extract_mcr_flanks` | `jobs/extract_mcr_flanks.py` | `assemblies/parsed/cds_features.parquet` | `assemblies/parsed/cds_features_annotated.parquet`, `results/flanks/` |
 | `08_annotate_nuccore_meta` | `jobs/annotate_nuccore_meta.py` | `assemblies/parsed/nuccore_meta.parquet` | `nuccore/meta/nuccore_meta_annotated.parquet` |
-| `09_fetch_biosample` | `jobs/fetch_biosample.sh` | akcesje assembly | `results/biosample/` |
+| `09_fetch_biosample` | `datasets summary genome accession --as-json-lines` (`jobs/fetch_biosample.sh`) | akcesje assembly | `results/biosample/` |
 
 Etap 05 pobiera dwa zbiory: kontigi niosące kandydata oraz pozostałe kontigi
 tych samych assembly. Drugi zbiór pozwala zapytać, czy gen znaleziony obok mcr
@@ -56,7 +58,7 @@ uznaje kontig za mcr wtedy, gdy zdeduplikowany zbiór umieszcza na nim gen mcr.
 | `16_annotate_proteins_methmm` | `hmmsearch -E 1e-5` | `assemblies/split_10k/` | `results/methmm/` |
 | `17_annotate_proteins_eggnog` | `emapper.py -m diamond` | `assemblies/parsed/nuccore_proteins.faa` | `results/eggnog/nuccore_proteins.emapper.annotations` |
 | `18_parse_eggnog` | `jobs/parse_eggnog.py` | `results/eggnog/nuccore_proteins.emapper.annotations` | `results/eggnog/eggnog_function.tsv` |
-| `19_annotate_islands_dimob` | `jobs/annotate_islands_dimob.py` | `assemblies/parsed/cds_features_annotated.parquet` | `results/islands/` |
+| `19_annotate_islands_dimob` | `islandpath` (`jobs/annotate_islands_dimob.py`) | `assemblies/parsed/cds_features_annotated.parquet` | `results/islands/` |
 
 geNomad, MOB-suite i TnComp_finder czytają kontigi niosące mcr. Adnotacje
 białkowe obejmują każdy CDS każdego pobranego rekordu — zarówno kontigi z mcr,
@@ -93,9 +95,9 @@ rysuje aplikacja — okno szersze niż to, które mierzy analiza sąsiedztw.
 
 | etap | komenda | in | out |
 |------|---------|----|-----|
-| `28_cluster_flank_proteins` | `jobs/flank_proteins_from_gb.py`, potem `mmseqs easy-cluster -c 0.8 --cov-mode 0` przy identyczności 0.5, 0.6, 0.7, 0.8 i 0.9 | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
+| `28_cluster_flank_proteins` | `mmseqs easy-cluster -c 0.8 --cov-mode 0` przy identyczności 0.5, 0.6, 0.7, 0.8 i 0.9 (`jobs/flank_proteins_from_gb.py`) | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
 | `29_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
-| `30_clinker_groups` | `jobs/make_group_clinker.py`, potem `clinker` | `neighborhood_variant_map.tsv`, tabela CDS | `results/clinker_groups/` |
+| `30_clinker_groups` | `clinker` (`jobs/make_group_clinker.py`) | `neighborhood_variant_map.tsv`, tabela CDS | `results/clinker_groups/` |
 | `31_threshold_sweep` | `mmseqs easy-cluster` przy identyczności 0.3–0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa` | `results/neighborhoods/sweep/sweep.tsv` |
 | `32_bigscape` | `bigscape cluster --mix --no-classify` | `results/clinker_groups/` | `results/bigscape/out/` |
 
@@ -112,7 +114,7 @@ przerysowania z wyciętych już wcinek.
 
 | etap | komenda | in | out |
 |------|---------|----|-----|
-| `33_vcontact` | `jobs/vcontact_prep.py --target`, potem `vcontact2 --rel-mode Diamond` | `results/genomad/`, `ipg/dedup/ipg_dedup.parquet` | `results/vcontact_virus/out/`, `results/vcontact_plasmid/out/` |
+| `33_vcontact` | `vcontact2 --rel-mode Diamond --pcs-mode MCL --vcs-mode ClusterONE` (`jobs/vcontact_prep.py --target`) | `results/genomad/`, `ipg/dedup/ipg_dedup.parquet` | `results/vcontact_virus/out/`, `results/vcontact_plasmid/out/` |
 | `34_compress_gb_archive` | `gzip` | `nuccore/` | to samo drzewo skompresowane |
 
 `VCONTACT_TARGET=virus` zestawia kontigi przypisane przez geNomada do wirusów
