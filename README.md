@@ -10,8 +10,6 @@ and the result is written to SQLite.
 
 The web application is a separate repository (McrDB-app).
 
-*Polish version: [README.pl.md](README.pl.md).*
-
 ## Pipeline
 
 Stages are numbered SLURM scripts. Each one reads `config.sh`, activates the
