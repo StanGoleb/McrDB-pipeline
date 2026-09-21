@@ -14,12 +14,9 @@ The web application is a separate repository (McrDB-app).
 
 ## Pipeline
 
-![The pipeline as a directed graph](docs/figures/fig27_pipeline.png)
-
 Stages are numbered SLURM scripts. Each one reads `config.sh`, activates the
 conda environment and calls Python in `jobs/`. The number is the order, and a
-stage stops immediately if an input it needs is not there. Regenerate the figure
-with `python3 utils/make_pipeline_figure.py docs/figures`.
+stage stops immediately if an input it needs is not there.
 
 The command column names what actually computes: the tool and the settings that
 matter. Where a stage only runs code from this repository, the script is the

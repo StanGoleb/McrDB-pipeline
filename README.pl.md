@@ -14,12 +14,9 @@ Aplikacja webowa jest w osobnym repozytorium (McrDB-app).
 
 ## Pipeline
 
-![Pipeline jako graf skierowany](docs/figures/fig27_pipeline.png)
-
 Etapy to numerowane skrypty SLURM. Każdy czyta `config.sh`, aktywuje
 środowisko conda i wywołuje Pythona z `jobs/`. Numer wyznacza kolejność, a etap
-zatrzymuje się natychmiast, gdy brakuje potrzebnego mu pliku. Figurę odtwarza
-`python3 utils/make_pipeline_figure.py docs/figures`.
+zatrzymuje się natychmiast, gdy brakuje potrzebnego mu pliku.
 
 W kolumnie komend stoi to, co faktycznie liczy: narzędzie i istotne ustawienia.
 Gdzie etap uruchamia wyłącznie kod z tego repozytorium, komendą jest skrypt;

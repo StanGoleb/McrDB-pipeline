@@ -1,6 +1,6 @@
 # secrets / local config
 .env
-# data (hundreds of GB - regenerate via the pipeline, see DATA.md)
+# data (hundreds of GB - regenerate via the pipeline)
 data/
 results/
 *.parquet
