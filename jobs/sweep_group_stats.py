@@ -1,6 +1,6 @@
 """One row of the neighbourhood threshold sweep.
 
-Repeats what stage 29 does - orthologue sets per locus, identical sets collapsed
+Repeats what stage 28 does - orthologue sets per locus, identical sets collapsed
 to arrangements, arrangements grouped greedily by Jaccard - for one combination
 of clustering identity and grouping threshold, and appends the counts.
 """

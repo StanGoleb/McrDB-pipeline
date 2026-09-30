@@ -29,10 +29,9 @@ command; where it drives a tool, the wrapper is in brackets after it.
 | `03_fetch_ipg` | `efetch db=ipg retmode=xml` (`jobs/fetch_ipg.py`) | `mmseqs/processed/mmseqs_targets.faa` | `ipg/raw/ipg_full.parquet` |
 | `04_dedup` | `jobs/dedup.py` | `ipg/raw/ipg_full.parquet` | `ipg/dedup/ipg_dedup.parquet` |
 | `05_fetch_nuccore` | `datasets summary genome accession --report sequence`, then `efetch db=nuccore rettype=gbwithparts` (`jobs/fetch_nuccore.py`) | `ipg/dedup/ipg_dedup.parquet` | `nuccore/gb/`, `nuccore/gb_coex/` |
-| `06_parse_nuccore` | `Bio.SeqIO.parse(…, "genbank")` (`jobs/parse_nuccore.py`) | `nuccore/gb/`, `nuccore/gb_coex/` | `assemblies/parsed/`: contig metadata, CDS table, CDS translations, contig sequences |
+| `06_parse_nuccore` | `Bio.SeqIO.parse(…, "genbank")` (`jobs/parse_nuccore.py`) | `nuccore/gb/`, `nuccore/gb_coex/`, `nuccore/gb_patch/` | `assemblies/parsed/`: contig metadata with the source feature, taxid and lineage, CDS table, CDS translations, contig sequences |
 | `07_extract_mcr_flanks` | `jobs/extract_mcr_flanks.py` | `assemblies/parsed/cds_features.parquet` | `assemblies/parsed/cds_features_annotated.parquet`, `results/flanks/` |
-| `08_annotate_nuccore_meta` | `jobs/annotate_nuccore_meta.py` | `assemblies/parsed/nuccore_meta.parquet` | `nuccore/meta/nuccore_meta_annotated.parquet` |
-| `09_fetch_biosample` | `datasets summary genome accession --as-json-lines` (`jobs/fetch_biosample.sh`) | the assembly accessions | `results/biosample/` |
+| `08_fetch_biosample` | `datasets summary genome accession --as-json-lines` (`jobs/fetch_biosample.sh`) | the assembly accessions | `results/biosample/` |
 
 Stage 05 fetches two sets: the contigs that carry a candidate, and the other
 contigs of the assemblies those sit in. Both are parsed by stage 06, which
@@ -42,16 +41,16 @@ calls a contig an mcr contig when the deduplicated set puts an mcr gene on it.
 
 | stage | command | in | out |
 |-------|---------|----|-----|
-| `10_annotate_contigs_genomad` | `genomad end-to-end` | `assemblies/parsed/nuccore_contigs.fna` | `results/genomad/` |
-| `11_annotate_contigs_mobsuite` | `mob_recon` | `assemblies/parsed/nuccore_contigs.fna` | `results/mobsuite/` |
-| `12_annotate_contigs_tncomp` | `TnComp_finder.py -i 90 -c 95` | `assemblies/parsed/nuccore_contigs.fna` | `results/tncomp/` |
-| `13_split_proteins` | `jobs/split_proteins.py` | `assemblies/parsed/nuccore_proteins.faa` | `assemblies/split_10k/` |
-| `14_annotate_proteins_amrfinder` | `amrfinder -p` | `assemblies/split_10k/` | `results/amrfinder/` |
-| `15_annotate_proteins_metgenedb` | `mmseqs easy-search … --min-seq-id 0.4 -c 0.7 -e 1e-5` | `assemblies/parsed/nuccore_proteins.faa` | `results/metgenedb/proteins_vs_metgenedb.m8` |
-| `16_annotate_proteins_methmm` | `hmmsearch -E 1e-5` | `assemblies/split_10k/` | `results/methmm/` |
-| `17_annotate_proteins_eggnog` | `emapper.py -m diamond` | `assemblies/parsed/nuccore_proteins.faa` | `results/eggnog/nuccore_proteins.emapper.annotations` |
-| `18_parse_eggnog` | `jobs/parse_eggnog.py` | `results/eggnog/nuccore_proteins.emapper.annotations` | `results/eggnog/eggnog_function.tsv` |
-| `19_annotate_islands_dimob` | `islandpath` (`jobs/annotate_islands_dimob.py`) | `assemblies/parsed/cds_features_annotated.parquet` | `results/islands/` |
+| `09_annotate_contigs_genomad` | `genomad end-to-end` | `assemblies/parsed/nuccore_contigs.fna` | `results/genomad/` |
+| `10_annotate_contigs_mobsuite` | `mob_recon` | `assemblies/parsed/nuccore_contigs.fna` | `results/mobsuite/` |
+| `11_annotate_contigs_tncomp` | `TnComp_finder.py -i 90 -c 95` | `assemblies/parsed/nuccore_contigs.fna` | `results/tncomp/` |
+| `12_split_proteins` | `jobs/split_proteins.py` | `assemblies/parsed/nuccore_proteins.faa` | `assemblies/split_10k/` |
+| `13_annotate_proteins_amrfinder` | `amrfinder -p` | `assemblies/split_10k/` | `results/amrfinder/` |
+| `14_annotate_proteins_metgenedb` | `mmseqs easy-search … --min-seq-id 0.4 -c 0.7 -e 1e-5` | `assemblies/parsed/nuccore_proteins.faa` | `results/metgenedb/proteins_vs_metgenedb.m8` |
+| `15_annotate_proteins_methmm` | `hmmsearch -E 1e-5` | `assemblies/split_10k/` | `results/methmm/` |
+| `16_annotate_proteins_eggnog` | `emapper.py -m diamond` | `assemblies/parsed/nuccore_proteins.faa` | `results/eggnog/nuccore_proteins.emapper.annotations` |
+| `17_parse_eggnog` | `jobs/parse_eggnog.py` | `results/eggnog/nuccore_proteins.emapper.annotations` | `results/eggnog/eggnog_function.tsv` |
+| `18_annotate_islands_dimob` | `islandpath` (`jobs/annotate_islands_dimob.py`) | `assemblies/parsed/cds_features_annotated.parquet` | `results/islands/` |
 
 geNomad, MOB-suite and TnComp_finder read the contigs that carry mcr. The
 protein annotations cover every CDS of every fetched record, mcr contigs and the
@@ -66,19 +65,19 @@ to compare against.
 
 | stage | command | in | out |
 |-------|---------|----|-----|
-| `20_extract_dedup_seqs` | `jobs/extract_dedup_seqs.py` | `ipg/dedup/ipg_dedup.parquet`, `assemblies/parsed/nuccore_proteins.faa` | `results/AllVs116/filtered_proteins.fasta` |
-| `21_search_reference` | `mmseqs search -s 9.5 --alignment-mode 3 -c 0.5` | `results/AllVs116/filtered_proteins.fasta`, the mcr reference proteins | `results/AllVs116/mmseqsAllVs116_2.m8` |
-| `22_add_closest_ref` | `jobs/add_closest_ref_mmseqs.py` | `results/AllVs116/mmseqsAllVs116_2.m8`, `ipg/dedup/ipg_dedup.parquet` | `ipg/meta/ipg_dedup_closest_ref.csv` |
+| `19_extract_dedup_seqs` | `jobs/extract_dedup_seqs.py` | `ipg/dedup/ipg_dedup.parquet`, `assemblies/parsed/nuccore_proteins.faa` | `results/AllVs116/filtered_proteins.fasta` |
+| `20_search_reference` | `mmseqs search -s 9.5 --alignment-mode 3 -c 0.5` | `results/AllVs116/filtered_proteins.fasta`, the mcr reference proteins | `results/AllVs116/mmseqsAllVs116_2.m8` |
+| `21_add_closest_ref` | `jobs/add_closest_ref_mmseqs.py` | `results/AllVs116/mmseqsAllVs116_2.m8`, `ipg/dedup/ipg_dedup.parquet` | `ipg/meta/ipg_dedup_closest_ref.csv` |
 
 ### 4. Building the databases
 
 | stage | command | in | out |
 |-------|---------|----|-----|
-| `23_build_protein_table` | `jobs/build_protein_database.py` | `ipg/meta/ipg_dedup_closest_ref.csv` | `results/extracted_metadata/proteins_v2.parquet` |
-| `24_build_proteins_sqlite` | `jobs/build_sqlite_db.py` | `results/extracted_metadata/proteins_v2.parquet`, `results/AllVs116/mmseqsAllVs116_2.m8` | `proteins_v2.sqlite`, `mmseqs_index.sqlite` |
-| `25_normalise_proteins` | `jobs/refactor_transform.py` | `results/extracted_metadata/proteins_v2.sqlite` | `results/extracted_metadata/proteins_refactored.sqlite` |
-| `26_build_genome_database` | `jobs/build_genome_database.py` | the normalised proteins, contig metadata, every annotation output | `results/genomes/genomes_v5.sqlite` |
-| `27_build_contig_cds` | `jobs/contig_cds.py` | `assemblies/parsed/cds_features_annotated.parquet` | `results/neighborhoods/contig_cds.tsv` |
+| `22_build_protein_table` | `jobs/build_protein_database.py` | `ipg/meta/ipg_dedup_closest_ref.csv`, `assemblies/parsed/nuccore_meta.parquet` | `results/extracted_metadata/proteins_v2.parquet` |
+| `23_build_proteins_sqlite` | `jobs/build_sqlite_db.py` | `results/extracted_metadata/proteins_v2.parquet`, `results/AllVs116/mmseqsAllVs116_2.m8` | `proteins_v2.sqlite`, `mmseqs_index.sqlite` |
+| `24_normalise_proteins` | `jobs/refactor_transform.py` | `results/extracted_metadata/proteins_v2.sqlite` | `results/extracted_metadata/proteins_refactored.sqlite` |
+| `25_build_genome_database` | `jobs/build_genome_database.py` | the normalised proteins, contig metadata, every annotation output | `results/genomes/genomes_v5.sqlite` |
+| `26_build_contig_cds` | `jobs/contig_cds.py` | `assemblies/parsed/cds_features_annotated.parquet` | `results/neighborhoods/contig_cds.tsv` |
 
 Stage 25 normalises host and collection date, mints the stable `mcrdb_id` and
 prefixes the columns by where a value comes from: `src_` for what the deposit
@@ -88,15 +87,15 @@ says, `mcrdb_` for what this work derives.
 
 | stage | command | in | out |
 |-------|---------|----|-----|
-| `28_cluster_flank_proteins` | `mmseqs easy-cluster -c 0.8 --cov-mode 0` at identity 0.5, 0.6, 0.7, 0.8 and 0.9 (`jobs/flank_proteins_from_gb.py`) | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
-| `29_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
-| `30_clinker_groups` | `clinker` (`jobs/make_group_clinker.py`) | `neighborhood_variant_map.tsv`, the CDS table | `results/clinker_groups/` |
-| `31_threshold_sweep` | `mmseqs easy-cluster` at identity 0.3-0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa` | `results/neighborhoods/sweep/sweep.tsv` |
-| `32_bigscape` | `bigscape cluster --mix --no-classify` | `results/clinker_groups/` | `results/bigscape/out/` |
+| `27_cluster_flank_proteins` | `mmseqs easy-cluster -c 0.8 --cov-mode 0` at identity 0.5, 0.6, 0.7, 0.8 and 0.9 (`jobs/flank_proteins_from_gb.py`) | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
+| `28_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
+| `29_clinker_groups` | `clinker` (`jobs/make_group_clinker.py`) | `neighborhood_variant_map.tsv`, the CDS table | `results/clinker_groups/` |
+| `30_threshold_sweep` | `mmseqs easy-cluster` at identity 0.3-0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa` | `results/neighborhoods/sweep/sweep.tsv` |
+| `31_bigscape` | `bigscape cluster --mix --no-classify` | `results/clinker_groups/` | `results/bigscape/out/` |
 
 `FLANK_BP` in `config.sh` is how far either side of an mcr gene counts as its
 neighbourhood. Stage 28 clusters the flanking proteins into gene families at
-five identity levels, 0.5 being the one the grouping uses; stage 29 reduces each
+five identity levels, 0.5 being the one the grouping uses; stage 28 reduces each
 locus to the set of families around it, collapses identical sets into
 arrangements and groups arrangements that share at least `NEIGHBOURHOOD_JACCARD`
 of their content.
@@ -105,8 +104,8 @@ of their content.
 
 | stage | command | in | out |
 |-------|---------|----|-----|
-| `33_vcontact` | `vcontact2 --rel-mode Diamond --pcs-mode MCL --vcs-mode ClusterONE` (`jobs/vcontact_prep.py --target`) | `results/genomad/`, `ipg/dedup/ipg_dedup.parquet` | `results/vcontact_virus/out/`, `results/vcontact_plasmid/out/` |
-| `34_compress_gb_archive` | `gzip` | `nuccore/` | the same tree compressed |
+| `32_vcontact` | `vcontact2 --rel-mode Diamond --pcs-mode MCL --vcs-mode ClusterONE` (`jobs/vcontact_prep.py --target`) | `results/genomad/`, `ipg/dedup/ipg_dedup.parquet` | `results/vcontact_virus/out/`, `results/vcontact_plasmid/out/` |
+| `33_compress_gb_archive` | `gzip` | `nuccore/` | the same tree compressed |
 
 ## Deduplication
 

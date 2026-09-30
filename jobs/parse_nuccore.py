@@ -7,8 +7,22 @@ gb_patch what a re-fetch filled in. A contig is called an mcr contig when the
 deduplicated set puts an mcr gene on it, not because of which directory its
 record happens to sit in.
 
+Once is the point. The record carries the isolate's whole description - where it
+was taken, from what host, on what date, and which organism it is - and every
+stage that wanted any of it used to open the same file again: one to look for
+the Third Party Annotation keyword, another to read the source feature. Three
+passes over 3.3 million files for three subsets of one record. They are taken
+here instead, and stage 22 reads the table; the stage that did nothing but
+flag TPA is gone.
+
+Two fields are new, and were sitting in the deposits unread: the source
+feature's taxon db_xref, and the ORGANISM lineage. Without the second, nothing
+above genus can be counted at all, because the genus is otherwise only ever
+recovered by splitting the organism string.
+
 Outputs, all under data/assemblies/parsed:
-  nuccore_meta.parquet     one row per contig: length, organism, assembly, class
+  nuccore_meta.parquet     one row per contig: length, assembly, class, the
+                           source feature, taxid, lineage and the TPA flag
   cds_features.parquet     every CDS with its coordinates and product
   nuccore_proteins.faa     the CDS translations the annotation stages search
   nuccore_contigs.fna      the sequences of the mcr contigs, for the contig-level
@@ -16,6 +30,7 @@ Outputs, all under data/assemblies/parsed:
 """
 import gzip
 import os
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
@@ -43,6 +58,20 @@ def log(msg):
 
 def core(acc):
     return str(acc or "").split(".", 1)[0]
+
+
+# Qualifiers of the source feature that describe the isolate rather than the
+# sequence. Stage 23 builds the protein table's src_ columns out of these.
+SOURCE_QUALIFIERS = ("organism", "strain", "geo_loc_name", "lat_lon",
+                     "collection_date", "isolation_source", "host", "plasmid",
+                     "note", "db_xref", "submitter_seqid", "mol_type")
+RE_TPA = re.compile(r"(?:\bTPA\b|TPA:|Third\s+Party\s+Annotation)", re.IGNORECASE)
+RE_TAXON = re.compile(r"taxon:(\d+)")
+
+
+def normalize_list(v):
+    """A qualifier is a list even when it holds one value; join it."""
+    return ";".join(str(x) for x in v) if isinstance(v, list) else v
 
 
 MCR_CONTIGS = set()
@@ -74,16 +103,43 @@ def parse_one(task):
     except (UndefinedSequenceError, Exception):                 # noqa: BLE001
         seq = ""
 
+    src = {}
+    for f in rec.features:
+        if f.type == "source":
+            src = {k: normalize_list(v) for k, v in f.qualifiers.items()}
+            break
+
+    # The ORGANISM block, which Biopython hands over already split into an
+    # ordered list from domain down to genus. Rank is not recorded, so what a
+    # given element is has to be worked out downstream from its suffix and its
+    # position; the point here is only to keep the line.
+    lineage = "; ".join(rec.annotations.get("taxonomy") or [])
+    m = RE_TAXON.search(str(src.get("db_xref") or ""))
+
+    keywords = rec.annotations.get("keywords") or []
+    tpa_text = " ".join([rec.description or "",
+                         str(rec.annotations.get("comment") or ""),
+                         ";".join(str(k) for k in keywords)])
+
     meta = {
         "nucleotide": acc,
         "nuc_core": nuc,
         "description": rec.description,
-        "organism": rec.annotations.get("organism", ""),
+        # The source feature and the ORGANISM header name the same organism;
+        # the feature is what the protein table has always read, so it wins, and the
+        # header stands in when a record carries no source feature at all.
+        "organism": src.get("organism") or rec.annotations.get("organism", ""),
+        "taxid": int(m.group(1)) if m else None,
+        "lineage": lineage,
         "length": len(seq) or int(getattr(rec, "__len__", lambda: 0)()),
         "assembly": assembly,
         "contig_class": "mcr_contig" if is_mcr else "coex_contig",
+        "is_tpa": bool(RE_TPA.search(tpa_text)),
         "source_file": str(p),
     }
+    for q in SOURCE_QUALIFIERS:
+        if q != "organism":
+            meta[q] = src.get(q)
 
     cds, prots = [], []
     for f in rec.features:
@@ -171,6 +227,12 @@ def main():
     n_mcr = int((df_meta["contig_class"] == "mcr_contig").sum())
     log(f"[DONE] contigs {len(df_meta):,} ({n_mcr:,} with mcr, {len(df_meta) - n_mcr:,} co-occurring)")
     log(f"[DONE] CDS {len(df_cds):,}   records that would not parse {failed}   mcr contigs with no sequence {no_seq}")
+    n_tax = int(df_meta["taxid"].notna().sum())
+    n_lin = int((df_meta["lineage"].fillna("") != "").sum())
+    n_tpa = int(df_meta["is_tpa"].sum())
+    log(f"[DONE] taxid {n_tax:,} ({n_tax / max(len(df_meta), 1) * 100:.1f}%)   "
+        f"lineage {n_lin:,} ({n_lin / max(len(df_meta), 1) * 100:.1f}%)   "
+        f"flagged TPA {n_tpa:,}")
 
 
 if __name__ == "__main__":

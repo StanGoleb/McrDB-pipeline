@@ -6,8 +6,8 @@ with, and its primary publication.
 ## Sequence search and clustering
 
 **MMseqs2** 17.b804f. Homology search against nr (stage 01), against the mcr
-reference proteins (stage 21) and against MetGeneDB (stage 15); clustering of
-the flanking proteins (stages 28, 31) and of the plasmid proteins (stage 33).
+reference proteins (stage 20) and against MetGeneDB (stage 14); clustering of
+the flanking proteins (stages 27, 31) and of the plasmid proteins (stage 32).
 Steinegger M, Söding J. MMseqs2 enables sensitive protein sequence searching for
 the analysis of massive data sets. *Nature Biotechnology*, 2017.
 
@@ -17,19 +17,19 @@ Camacho C, Coulouris G, Avagyan V, et al. BLAST+: architecture and applications.
 *BMC Bioinformatics*, 2009.
 
 **HMMER** 3.4 (`hmmsearch`). Profile searches against the MetHMM metal
-resistance profiles (stage 16).
+resistance profiles (stage 15).
 Eddy SR. Accelerated profile HMM searches. *PLoS Computational Biology*, 2011.
 
 ## Annotation
 
-**AMRFinderPlus** 4.0.23. Antimicrobial resistance genes (stage 14).
+**AMRFinderPlus** 4.0.23. Antimicrobial resistance genes (stage 13).
 Feldgarden M, Brover V, Gonzalez-Escalona N, et al. AMRFinderPlus and the
 Reference Gene Catalog facilitate examination of the genomic links among
 antimicrobial resistance, stress response, and virulence. *Scientific Reports*,
 2021.
 
 **eggNOG-mapper** 2.1.13. Orthology assignment and functional categories
-(stages 17, 18).
+(stages 16, 18).
 Cantalapiedra CP, Hernández-Plaza A, Letunic I, Bork P, Huerta-Cepas J.
 eggNOG-mapper v2: functional annotation, orthology assignments, and domain
 prediction at the metagenomic scale. *Molecular Biology and Evolution*, 2021.
@@ -46,38 +46,38 @@ computational molecular biology and bioinformatics. *Bioinformatics*, 2009.
 
 ## Mobile elements and genomic context
 
-**geNomad** 1.11.1. Chromosome, plasmid or virus assignment per contig (stage 10).
+**geNomad** 1.11.1. Chromosome, plasmid or virus assignment per contig (stage 09).
 Camargo AP, Roux S, Schulz F, et al. Identification of mobile genetic elements
 with geNomad. *Nature Biotechnology*, 2024.
 
 **MOB-suite** 3.1.9. Plasmid replicon typing, relaxase and mate-pair formation
-system detection (stage 11).
+system detection (stage 10).
 Robertson J, Nash JHE. MOB-suite: software tools for clustering, reconstruction
 and typing of plasmids from draft assemblies. *Microbial Genomics*, 2018.
 
 **IslandPath-DIMOB** 1.0.6. Genomic island prediction on chromosomal contigs
-(stage 19).
+(stage 18).
 Bertelli C, Brinkman FSL. Improved genomic island predictions with
 IslandPath-DIMOB. *Bioinformatics*, 2018.
 
 **TnComp_finder**. Composite transposon and insertion sequence detection
-(stage 12). Installed from its source repository; no version string is exposed
+(stage 11). Installed from its source repository; no version string is exposed
 by the tool. Cite the repository it was obtained from.
 
 ## Comparative genomics
 
 **clinker** 0.0.32. Locus comparison figures for the neighbourhood groups
-(stage 30).
+(stage 29).
 Gilchrist CLM, Chooi YH. clinker & clustermap.js: automatic generation of gene
 cluster comparison figures. *Bioinformatics*, 2021.
 
-**vConTACT2** 0.11.3. Viral taxonomy by shared gene content (stage 33).
+**vConTACT2** 0.11.3. Viral taxonomy by shared gene content (stage 32).
 Bin Jang H, Bolduc B, Zablocki O, et al. Taxonomic assignment of uncultivated
 prokaryotic virus genomes is enabled by gene-sharing networks. *Nature
 Biotechnology*, 2019.
 
 **BiG-SCAPE**. Independent grouping of the loci, as a cross-check on the
-neighbourhood grouping (stage 32).
+neighbourhood grouping (stage 31).
 Navarro-Muñoz JC, Selem-Mojica N, Mullowney MW, et al. A computational framework
 to explore large-scale biosynthetic diversity. *Nature Chemical Biology*, 2020.
 
@@ -91,7 +91,7 @@ description of the resources used.
 AMRFinderPlus citation above.
 
 **MetGeneDB** and **MetHMM**, the metal resistance gene database and profile HMM
-set used at stages 15 and 16. Cite the source each database was obtained from.
+set used at stages 14 and 16. Cite the source each database was obtained from.
 
 **geNomad database** and **eggNOG database**, distributed with their respective
 tools; see the citations above.

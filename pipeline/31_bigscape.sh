@@ -9,10 +9,10 @@
 # The same loci grouped by a published metric, as a cross-check. BiG-SCAPE
 # reduces each locus to its Pfam domain composition and combines a Jaccard index
 # on shared domains, an adjacency index on their order and domain sequence
-# similarity; stage 29 has no ordering component, so this says whether that
+# similarity; stage 28 has no ordering component, so this says whether that
 # changes the answer.
 #
-# Input is the locus slices stage 30 cuts. BiG-SCAPE is not in the pipeline
+# Input is the locus slices stage 29 cuts. BiG-SCAPE is not in the pipeline
 # environment: it builds its own virtualenv and fetches Pfam on first run, both
 # cached under tools/bigscape.
 source config.sh && source "$CONDA_SH"

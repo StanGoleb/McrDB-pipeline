@@ -9,7 +9,7 @@ Outputs (into $RESULTS/islands):
     mcr_in_islands.tsv   one row per mcr CDS, with the island it falls in (if any)
     summary.txt          counts used in the thesis text
 
-Run through pipeline/19_annotate_islands_dimob.sh.
+Run through pipeline/18_annotate_islands_dimob.sh.
 """
 import glob
 import os

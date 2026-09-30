@@ -11,12 +11,12 @@
 # at which two arrangements are the same group. Both are conventions, so the
 # chain is repeated across a range of them and the counts reported.
 #
-# The counts are not comparable with the database: stage 29 also merges groups
+# The counts are not comparable with the database: stage 28 also merges groups
 # whose seeds clear the threshold against each other, and this does not. Read
 # the table for how the answer moves, not for the group count itself.
 #
-# Run after stage 28. It reads flank_proteins.faa, so a sweep started while
-# stage 28 is still writing that file measures the previous run.
+# Run after stage 27. It reads flank_proteins.faa, so a sweep started while
+# stage 27 is still writing that file measures the previous run.
 source config.sh && source "$CONDA_SH"
 conda activate "$CONDA_ENV"
 set -euo pipefail
@@ -24,7 +24,7 @@ set -euo pipefail
 FS="$RESULTS/neighborhoods/flankseq"
 SW="$RESULTS/neighborhoods/sweep"
 require "$FS/flank_proteins.faa" "$FS/clust_cluster.tsv"
-[ "$FS/flank_proteins.faa" -ot "$FS/clust_cluster.tsv" ] || echo "note: flank_proteins.faa is newer than the clustering; make sure stage 28 has finished"
+[ "$FS/flank_proteins.faa" -ot "$FS/clust_cluster.tsv" ] || echo "note: flank_proteins.faa is newer than the clustering; make sure stage 27 has finished"
 mkdir -p "$SW"
 
 printf 'min_seq_id\tcoverage\tjaccard\tortho_groups\tarrangements\tgroups\tmulti_variant\n' > "$SW/sweep.tsv"

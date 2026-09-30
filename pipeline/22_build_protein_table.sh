@@ -11,11 +11,12 @@ source config.sh && source "$CONDA_SH"
 conda activate "$CONDA_ENV"
 set -euo pipefail
 
-require "$DATA/ipg/meta/ipg_dedup_closest_ref.csv" "$RESULTS/AllVs116/filtered_proteins.fasta"
+require "$DATA/ipg/meta/ipg_dedup_closest_ref.csv" "$RESULTS/AllVs116/filtered_proteins.fasta" \
+        "$DATA/assemblies/parsed/nuccore_meta.parquet"
 mkdir -p "$RESULTS/extracted_metadata"
 python jobs/build_protein_database.py \
   --ipg    "$DATA/ipg/meta/ipg_dedup_closest_ref.csv" \
-  --gbdir  "$DATA/nuccore/gb" \
+  --nuccore_meta "$DATA/assemblies/parsed/nuccore_meta.parquet" \
   --out    "$RESULTS/extracted_metadata/proteins_v2.parquet" \
   --fasta  "$RESULTS/AllVs116/filtered_proteins.fasta" \
   --hand_annotated "$DATA/ipg/meta/hand_annotated_proteins.csv"

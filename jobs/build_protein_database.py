@@ -76,50 +76,37 @@ def safe_float(v: Any) -> Optional[float]:
 # -----------------------------
 # parse GenBank source features (unchanged)
 # -----------------------------
-def normalize_list(v):
-    if isinstance(v, list):
-        return ";".join(str(x) for x in v)
-    return v
-
 def country_from_geo(geo: str) -> Optional[str]:
     if not isinstance(geo, str):
         return None
     return geo.split(":")[0].strip()
 
-def parse_nuccore_sources(gb_root: Path) -> Dict[str, Dict[str, Any]]:
+SOURCE_FIELDS = ("organism", "strain", "geo_loc_name", "lat_lon", "collection_date",
+                 "isolation_source", "host", "plasmid", "note", "db_xref",
+                 "submitter_seqid", "mol_type", "taxid", "lineage")
+
+
+def load_nuccore_sources(meta_parquet: Path) -> Dict[str, Dict[str, Any]]:
+    """The isolate's description, as stage 06 read it off the GenBank records.
+
+    This used to open every .gb file a second time. Stage 06 already opens each
+    one, so the source feature is taken there and this reads the table. The
+    change is not only a saved pass: the old walk was pointed at data/nuccore/gb
+    alone and matched '*.gb', so it never saw gb_coex, gb_patch, or any record
+    that had been compressed. The table covers all of them.
+    """
+    df = pd.read_parquet(meta_parquet)
+    have = [c for c in SOURCE_FIELDS if c in df.columns]
+    missing = [c for c in SOURCE_FIELDS if c not in df.columns]
+    if missing:
+        print(f"[WARN] {meta_parquet.name} has no {missing} - rebuild with the current stage 06")
     meta = {}
-    gb_files = list(gb_root.rglob("*.gb"))
-    print(f"[INFO] Parsing {len(gb_files)} GenBank files")
-    for gb in gb_files:
-        try:
-            for rec in SeqIO.parse(gb, "genbank"):
-                src = None
-                for f in rec.features:
-                    if f.type == "source":
-                        src = {k: normalize_list(v) for k, v in f.qualifiers.items()}
-                        break
-                if src is None:
-                    continue
-                geo = src.get("geo_loc_name")
-                meta[rec.id] = {
-                    "gb_file": gb.name,
-                    "organism": src.get("organism"),
-                    "strain": src.get("strain"),
-                    "geo_loc_name": geo,
-                    "country": country_from_geo(geo),
-                    "lat_lon": src.get("lat_lon"),
-                    "collection_date": src.get("collection_date"),
-                    "isolation_source": src.get("isolation_source"),
-                    "host": src.get("host"),
-                    "plasmid": src.get("plasmid"),
-                    "note": src.get("note"),
-                    "db_xref": src.get("db_xref"),
-                    "submitter_seqid": src.get("submitter_seqid"),
-                    "mol_type": src.get("mol_type"),
-                }
-        except Exception as e:
-            print(f"[WARN] failed parsing {gb}: {e}")
-    print(f"[INFO] Parsed source metadata for {len(meta)} nuccore records")
+    for rec in df[["nucleotide", *have]].to_dict("records"):
+        acc = rec.pop("nucleotide")
+        rec = {k: (None if pd.isna(v) else v) for k, v in rec.items()}
+        rec["country"] = country_from_geo(rec.get("geo_loc_name"))
+        meta[acc] = rec
+    print(f"[INFO] Source metadata for {len(meta)} nuccore records")
     return meta
 
 # -----------------------------
@@ -250,7 +237,7 @@ def load_hand_annotated_env(path: Optional[Path]) -> Dict[tuple, Optional[str]]:
     print(f"[INFO] Loaded annotated_environment for {sum(v is not None for v in out.values())} / {len(out)} records")
     return out
 
-def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], genomad_path: Optional[Path], hand_annotated_path: Optional[Path] = None):
+def main(ipg_path: Path, nuccore_meta_path: Path, out: Path, fasta_arg: Optional[Path], genomad_path: Optional[Path], hand_annotated_path: Optional[Path] = None):
     ipg = load_ipg(ipg_path)
     print(f"[INFO] IPG rows: {len(ipg)}")
 
@@ -260,8 +247,7 @@ def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], ge
     if missing:
         print(f"[WARN] missing expected IPG columns: {sorted(list(missing))} (will proceed, filling None)")
 
-    print("[INFO] Parsing nuccore GenBank metadata")
-    nuccore_meta = parse_nuccore_sources(gb_root)
+    nuccore_meta = load_nuccore_sources(nuccore_meta_path)
 
     # load annotated_environment mapping (optional)
     annot_env_map = load_hand_annotated_env(hand_annotated_path)
@@ -335,6 +321,8 @@ def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], ge
 
             # --- taxonomy / source ---
             "organism": src.get("organism"),
+            "taxid": src.get("taxid"),
+            "lineage": src.get("lineage"),
             "strain": src.get("strain"),
             "geo_loc_name": src.get("geo_loc_name"),
             "country": src.get("country"),
@@ -384,10 +372,11 @@ def main(ipg_path: Path, gb_root: Path, out: Path, fasta_arg: Optional[Path], ge
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ipg", required=True, type=Path, help="IPG dedup file (parquet or csv).")
-    ap.add_argument("--gbdir", required=True, type=Path, help="Directory with GenBank .gb files.")
+    ap.add_argument("--nuccore_meta", required=True, type=Path,
+                    help="nuccore_meta.parquet from stage 06 (the source feature, taxid and lineage).")
     ap.add_argument("--out", required=True, type=Path, help="Output proteins.parquet")
     ap.add_argument("--fasta", required=False, type=Path, help="FASTA file or directory with FASTA files (optional).")
     ap.add_argument("--genomad", required=False, type=Path, help="Optional Genomad TSV: seq_name,chromosome_score,plasmid_score,virus_score")
     ap.add_argument("--hand_annotated", required=False, type=Path, default=None, help="CSV with protein_accession,nucleotide_accession,annotated_environment columns (optional).")
     args = ap.parse_args()
-    main(args.ipg, args.gbdir, args.out, args.fasta, args.genomad, args.hand_annotated)
+    main(args.ipg, args.nuccore_meta, args.out, args.fasta, args.genomad, args.hand_annotated)

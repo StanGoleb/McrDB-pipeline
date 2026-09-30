@@ -5,7 +5,7 @@ The mcr loci come from the deduplicated IPG table, which is the candidate set as
 the search defined it and carries the coordinates of each locus. Reading them
 from there rather than from a product-text flag is what lets a candidate into the
 neighbourhood analysis at all: 2,314 of the records were never called mcr by
-their depositor, so a text match never sees them, and stages 23 onward silently
+their depositor, so a text match never sees them, and stages 22 onward silently
 worked on a smaller set than stages 01 to 14.
 
 Using the coordinates also removes the protein-id lookup the previous version
