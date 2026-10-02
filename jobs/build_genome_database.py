@@ -92,6 +92,10 @@ def init_db(path: Path):
       mob_mpf_type TEXT,
       mob_predicted_mobility TEXT,
       mob_mash_neighbor TEXT,
+      -- Mobility from the two signatures MOB-suite does fill. Its own
+      -- predicted_mobility field answers "-" for every contig here, so the
+      -- call is made from relaxase and mate-pair formation instead.
+      mcrdb_mobility TEXT,
       -- MGE from the MOB-suite report, a JSON list of elements
       mge_elements TEXT,
       -- TnComp, a JSON list of transposons
@@ -189,6 +193,19 @@ def make_gene_label(is_mcr, mcr_subfamily, closest_subfamily,
 # ─────────────────────────────────────────────────────────────
 # loaders
 # ─────────────────────────────────────────────────────────────
+def mobility(relaxase, mpf):
+    """A replicon that encodes both a relaxase and a mate-pair formation system
+    can transfer itself; one with a relaxase alone needs a helper; one with
+    neither does not move."""
+    has_rel = bool(relaxase and str(relaxase).strip())
+    has_mpf = bool(mpf and str(mpf).strip())
+    if has_rel and has_mpf:
+        return "conjugative"
+    if has_rel:
+        return "mobilizable"
+    return "non-mobilizable"
+
+
 def load_contigs(meta_parquet: Path, mcr_contigs: set):
     """Every parsed contig: which assembly it belongs to, how long it is, and
     whether it carries an mcr gene. A contig with an mcr gene is an mcr contig;
@@ -564,6 +581,7 @@ def main(args):
             mob.get("mob_mpf_type"),
             mob.get("mob_predicted_mobility"),
             mob.get("mob_mash_neighbor"),
+            mobility(mob.get("mob_relaxase_type"), mob.get("mob_mpf_type")),
             # mge + tncomp (JSON)
             mge_meta.get(nuc),
             tncomp_meta.get(nuc),
@@ -579,8 +597,9 @@ def main(args):
        genomad_chromosome_score,genomad_plasmid_score,genomad_virus_score,genomad_classification,
        mob_molecule_type,mob_primary_cluster,mob_secondary_cluster,
        mob_rep_type,mob_relaxase_type,mob_mpf_type,mob_predicted_mobility,mob_mash_neighbor,
+       mcrdb_mobility,
        mge_elements,tncomp_elements)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", contig_rows)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", contig_rows)
 
     cur.executemany("""INSERT INTO assemblies
       (assembly_id,ncbi_url,n_contigs_total,n_contigs_mcr,n_contigs_coex,annotated_environment)
