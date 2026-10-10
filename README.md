@@ -108,6 +108,7 @@ of their content.
 | `33_compress_gb_archive` | `gzip` | `nuccore/` | the same tree compressed |
 | `34_family_thresholds` | `jobs/family_thresholds.py --statistic min` | `extracted_metadata/proteins_v2.sqlite`, the reference homology matrix | `extracted_metadata/family_thresholds.json` |
 | `35_cluster_candidates` | `mmseqs easy-cluster --min-seq-id 0.8 -c 0.8` (`jobs/cluster_candidates.py`) | `extracted_metadata/proteins_v2.sqlite`, `family_thresholds.json` | `results/candidates/candidate_clusters.tsv` |
+| `36_ava_unique_proteins` | `mmseqs easy-search -s 7.5 --min-seq-id 0.2 -c 0.5` (`jobs/ava_unique_proteins.py`) | `extracted_metadata/proteins_v2.sqlite` | `extracted_metadata/unique_ava.m8` |
 
 ## Deduplication
 
