@@ -60,9 +60,8 @@ and typing of plasmids from draft assemblies. *Microbial Genomics*, 2018.
 Bertelli C, Brinkman FSL. Improved genomic island predictions with
 IslandPath-DIMOB. *Bioinformatics*, 2018.
 
-**TnComp_finder**. Composite transposon and insertion sequence detection
-(stage 11). Installed from its source repository; no version string is exposed
-by the tool. Cite the repository it was obtained from.
+**TnComp_finder** 1.0.0. Composite transposon and insertion sequence detection
+(stage 11). The version is the one stated in the header of `TnComp_finder.py`. Cite the repository it was obtained from.
 
 ## Comparative genomics
 
