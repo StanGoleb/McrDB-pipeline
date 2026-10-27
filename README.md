@@ -88,9 +88,9 @@ says, `mcrdb_` for what this work derives.
 | stage | command | in | out |
 |-------|---------|----|-----|
 | `27_cluster_flank_proteins` | `mmseqs easy-cluster -c 0.8 --cov-mode 0` at identity 0.5, 0.6, 0.7, 0.8 and 0.9 (`jobs/flank_proteins_from_gb.py`) | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
-| `28_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
+| `28_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/`, `proteins_v2.sqlite` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
 | `29_clinker_groups` | `clinker` (`jobs/make_group_clinker.py`) | `neighborhood_variant_map.tsv`, the CDS table | `results/clinker_groups/` |
-| `30_threshold_sweep` | `mmseqs easy-cluster` at identity 0.3-0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa` | `results/neighborhoods/sweep/sweep.tsv` |
+| `30_threshold_sweep` | `mmseqs easy-cluster` at identity 0.3-0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa`, `proteins_v2.sqlite` | `results/neighborhoods/sweep/sweep.tsv` |
 | `31_bigscape` | `bigscape cluster --mix --no-classify` | `results/clinker_groups/` | `results/bigscape/out/` |
 
 `FLANK_BP` in `config.sh` is how far either side of an mcr gene counts as its
@@ -109,6 +109,7 @@ of their content.
 | `34_family_thresholds` | `jobs/family_thresholds.py --statistic min` | `extracted_metadata/proteins_v2.sqlite`, the reference homology matrix | `extracted_metadata/family_thresholds.json` |
 | `35_cluster_candidates` | `mmseqs easy-cluster --min-seq-id 0.8 -c 0.8` (`jobs/cluster_candidates.py`) | `extracted_metadata/proteins_v2.sqlite`, `family_thresholds.json` | `results/candidates/candidate_clusters.tsv` |
 | `36_ava_unique_proteins` | `mmseqs easy-search -s 7.5 --min-seq-id 0.2 -c 0.5` (`jobs/ava_unique_proteins.py`) | `extracted_metadata/proteins_v2.sqlite` | `extracted_metadata/unique_ava.m8` |
+| `37_island_enrichment` | `jobs/island_enrichment.py --min-length 1000000` | `results/islands/`, `proteins_v2.sqlite`, `genomes_v5.sqlite`, `family_thresholds.json` | `results/islands/enrichment/island_strata.tsv`, `island_families.tsv` |
 
 ## Deduplication
 
