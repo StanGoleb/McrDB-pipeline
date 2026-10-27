@@ -1,69 +1,32 @@
 """One row of the neighbourhood threshold sweep.
 
-Repeats what stage 28 does - orthologue sets per locus, identical sets collapsed
-to arrangements, arrangements grouped greedily by Jaccard - for one combination
-of clustering identity and grouping threshold, and appends the counts.
+Runs the grouping of stage 28 - the same functions, imported from
+group_neighborhoods.py - for one combination of clustering identity and
+grouping threshold, and appends the counts. With PROTEINS_DB set it groups the
+same deduplicated contigs stage 28 does, so the row at identity 0.5 and Jaccard
+0.5 reproduces the database.
 """
-import csv
 import os
-from collections import defaultdict
 from pathlib import Path
 
+from group_neighborhoods import deduplicated_contigs, group_signatures, load_signatures
+
 ROOT = Path(os.environ["MCRDB_ROOT"])
-ND = ROOT / "data/results/neighborhoods"
+META = str(ROOT / "data/results/neighborhoods/flankseq/flank_meta.tsv")
 CLUST = os.environ["CLUST"]
 JACCARD = float(os.environ["JACCARD"])
 ID_VAL = os.environ["ID_VAL"]
 OUT = os.environ["SWEEP_OUT"]
-META = str(ND / "flankseq" / "flank_meta.tsv")
+PROTEINS_DB = os.environ.get("PROTEINS_DB")
 
-g2c = {}
-with open(CLUST) as f:
-    for line in f:
-        a = line.rstrip("\n").split("\t")
-        if len(a) == 2:
-            g2c[a[1]] = a[0]
-
-contig_clusters = defaultdict(set)
-for x in csv.DictReader(open(META), delimiter="\t"):
-    if x["is_mcr"] == "1":
-        continue
-    c = g2c.get(x["gene"])
-    if c:
-        contig_clusters[x["nuc_core"]].add(c)
-
-sig_contigs = defaultdict(list)
-for nuc, s in contig_clusters.items():
-    if s:
-        sig_contigs[frozenset(s)].append(nuc)
-sigs = sorted(sig_contigs.keys(), key=lambda s: -len(sig_contigs[s]))
-
-cl2sig = defaultdict(list)
-for i, s in enumerate(sigs):
-    for c in s:
-        cl2sig[c].append(i)
-
-assigned = [False] * len(sigs)
-groups = []
-for i, s in enumerate(sigs):
-    if assigned[i]:
-        continue
-    cand = set()
-    for c in s:
-        cand.update(cl2sig[c])
-    members = [i]
-    assigned[i] = True
-    for j in cand:
-        if assigned[j]:
-            continue
-        t = sigs[j]
-        inter = len(s & t)
-        if inter / (len(s) + len(t) - inter) >= JACCARD:
-            members.append(j)
-            assigned[j] = True
-    groups.append(members)
-
+keep = deduplicated_contigs(PROTEINS_DB) if PROTEINS_DB else None
+sigs, sig_contigs, contig_asm = load_signatures(CLUST, META, keep)
+groups = group_signatures(sigs, sig_contigs, JACCARD, verbose=False)
+families = set().union(*sigs) if sigs else set()
 multi = sum(1 for m in groups if len(m) > 1)
+
 with open(OUT, "a") as fh:
-    fh.write(f"{ID_VAL}\t0.8\t{JACCARD}\t{len(set(g2c.values()))}\t{len(sigs)}\t{len(groups)}\t{multi}\n")
-print(f"[sweep] id={ID_VAL} jac={JACCARD}: {len(sigs)} arrangements, {len(groups)} groups, {multi} multi-variant")
+    fh.write(f"{ID_VAL}\t0.8\t{JACCARD}\t{len(contig_asm)}\t{len(families)}\t{len(sigs)}"
+             f"\t{len(groups)}\t{multi}\n")
+print(f"[sweep] id={ID_VAL} jac={JACCARD}: {len(contig_asm):,} contigs, {len(families):,} gene families, "
+      f"{len(sigs):,} arrangements, {len(groups):,} groups, {multi:,} with more than one arrangement")
