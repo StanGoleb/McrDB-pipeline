@@ -118,10 +118,12 @@ a different isolate is a clone and is kept. Stage 04 applies three rules, in
 this order, and reports what each removed:
 
 1. **The same locus on the twin records of one sequence.** NCBI issues a genome
-   both an INSDC and a RefSeq accession, so the locus appears twice at identical
-   coordinates. Rows are grouped on the nucleotide core - the accession without
-   its RefSeq prefix and version - together with start, stop and strand, and the
-   RefSeq row survives.
+   both an INSDC and a RefSeq accession, so the locus appears twice. Rows are
+   grouped on the nucleotide core - the accession without its RefSeq prefix and
+   version - together with the strand and the end that carries the stop codon,
+   and the RefSeq row survives. The start is not part of the key because RefSeq
+   re-annotation can move it, leaving the two copies of one gene a few codons
+   apart at the start and identical at the stop.
 2. **The same locus repeated across the contigs of one assembly.** A locus that
    falls on several WGS contigs of one assembly is one observation. Rows are
    grouped on assembly, start, stop and strand.
@@ -140,6 +142,12 @@ sbatch pipeline/01_search_nr.sh
 ```
 
 Progress goes to `logs/<name>_<jobid>.out` and errors to the matching `.err`.
+
+Tests for the deduplication rules, on coordinates taken from real records:
+
+```bash
+pytest tests/
+```
 
 ## Citing
 

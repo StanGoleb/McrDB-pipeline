@@ -28,5 +28,6 @@ dependencies:
   - biopython=1.85
   - pandas
   - pyarrow
+  - pytest
   - requests
   - perl-bioperl

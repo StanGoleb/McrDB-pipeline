@@ -6,9 +6,13 @@ a different isolate is a clone and is kept. Three rules, applied in this order:
 
   1. the same locus on the twin records of one sequence. NCBI issues a genome
      both an INSDC and a RefSeq accession (X and NZ_X, GCA_ and GCF_), so the
-     locus appears twice at identical coordinates. Grouped on the nucleotide
-     core (the accession without its RefSeq prefix and version) together with
-     start, stop and strand; the RefSeq row survives.
+     locus appears twice. Grouped on the nucleotide core (the accession without
+     its RefSeq prefix and version), the strand and the end that carries the
+     stop codon; the RefSeq row survives. The start is left out of the key
+     because RefSeq re-annotation can move it: the INSDC and RefSeq copies of
+     one gene then differ by a few codons at the start and share the stop.
+     Two different genes cannot end on the same stop codon of one strand, so
+     the key still separates every distinct locus.
   2. the same locus repeated across the contigs of one assembly. A locus that
      falls on several WGS contigs of one assembly is one observation. Grouped on
      assembly, start, stop and strand; the first survivor is kept.
@@ -47,6 +51,11 @@ def source_db(acc):
     return "INSDC"
 
 
+def stop_end(start, stop, strand):
+    """Coordinate of the end that carries the stop codon."""
+    return start if str(strand) == "-" else stop
+
+
 def tier(protein, nucleotide, assembly):
     """Lower survives. RefSeq genomic, then INSDC, then RefSeqGene; within a
     tier a WP_ protein accession first, so the surviving row is the one the
@@ -65,6 +74,7 @@ def tier(protein, nucleotide, assembly):
 def dedup(df):
     d = df.copy().reset_index(drop=True)
     d["_core"] = d["nucleotide"].map(nuc_core)
+    d["_stop_end"] = [stop_end(a, b, s) for a, b, s in zip(d["start"], d["stop"], d["strand"])]
     d["_tier"] = [tier(p, n, a) for p, n, a in zip(d["protein"], d["nucleotide"], d["assembly"])]
     d["_has_asm"] = d["assembly"].notna() & (d["assembly"].astype(str).str.len() > 0)
 
@@ -75,8 +85,12 @@ def dedup(df):
 
     def collapse(keys, rule):
         n = 0
-        alive = d[~dropped]
-        for _, idx in alive.groupby(keys, dropna=True).groups.items():
+        # Rows missing a key take no part. Left to groupby, they do in pandas
+        # 2.x, whose .groups ignores dropna: every record without an assembly
+        # then shares one key, and clones on unrelated plasmids that happen to
+        # sit at the same coordinates collapse into one.
+        alive = d[~dropped].dropna(subset=keys)
+        for _, idx in alive.groupby(keys).groups.items():
             if len(idx) < 2:
                 continue
             order = sorted(idx, key=lambda i: d.at[i, "_tier"])
@@ -87,7 +101,7 @@ def dedup(df):
                 n += 1
         counts[rule] = n
 
-    collapse(["_core", "start", "stop", "strand"], "twin records of one sequence")
+    collapse(["_core", "strand", "_stop_end"], "twin records of one sequence")
     collapse(["assembly", "start", "stop", "strand"], "repeat across the contigs of one assembly")
 
     # rule 3: RefSeqGene rows whose protein is also on a genomic record
@@ -115,7 +129,7 @@ def dedup(df):
             keep = represented_by[keep]
         folded.setdefault(keep, [keep]).append(i)
 
-    kept = d[~dropped].drop(columns=["_core", "_tier", "_has_asm"]).copy()
+    kept = d[~dropped].drop(columns=["_core", "_stop_end", "_tier", "_has_asm"]).copy()
     kept["source_protein_accessions"] = [
         json.dumps(sorted({str(d.at[j, "protein"]) for j in folded[i] if pd.notna(d.at[j, "protein"])}))
         for i in kept.index
