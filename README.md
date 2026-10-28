@@ -24,7 +24,7 @@ command; where it drives a tool, the wrapper is in brackets after it.
 
 | stage | command | in | out |
 |-------|---------|----|-----|
-| `01_search_nr` | `mmseqs search … -s 7.5 --min-seq-id 0.5 -c 0.6` | the mcr reference proteins, nr | `mmseqs/raw/mcr_vs_nr.m8` |
+| `01_search_nr` | `mmseqs search … -s 7.5 --min-seq-id 0.6 -c 0.9` | the mcr reference proteins, nr | `mmseqs/raw/mcr_vs_nr.m8` |
 | `02_fetch_proteins` | `efetch db=protein rettype=fasta` (`jobs/fetch_proteins.py`) | `mmseqs/raw/mcr_vs_nr.m8` | `mmseqs/processed/mmseqs_targets.faa` |
 | `03_fetch_ipg` | `efetch db=ipg retmode=xml` (`jobs/fetch_ipg.py`) | `mmseqs/processed/mmseqs_targets.faa` | `ipg/raw/ipg_full.parquet` |
 | `04_dedup` | `jobs/dedup.py` | `ipg/raw/ipg_full.parquet` | `ipg/dedup/ipg_dedup.parquet` |
