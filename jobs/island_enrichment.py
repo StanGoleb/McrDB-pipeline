@@ -69,13 +69,13 @@ def merged_length(spans):
 
 
 def record_labels(db, thresholds):
-    """Deduplicated contigs, and protein accession -> label.
+    """Deduplicated contig -> labels of its records, and protein accession -> label.
 
     Every accession a record carries is mapped, folded ones included, since the
     hit at a given position may name either copy of a twin pair.
     """
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    contigs, by_acc = set(), {}
+    contigs, by_acc = {}, {}
     for sfam, cfam, pid, nuc, acc, folded in con.execute(
             "SELECT src_mcr_family, mcrdb_closest_family, mcrdb_closest_pident, "
             "src_nucleotide_accession, src_protein_accession, "
@@ -85,7 +85,7 @@ def record_labels(db, thresholds):
         else:
             t = thresholds.get(cfam)
             lab = "assigned" if (pid is not None and t is not None and pid >= t) else "candidates"
-        contigs.add(versionless(nuc))
+        contigs.setdefault(versionless(nuc), []).append(lab)
         for a in {acc, *json.loads(folded or "[]")}:
             if a:
                 by_acc.setdefault(a, set()).add(lab)
@@ -128,6 +128,10 @@ def main():
             continue
         acc = acc_at.get((r["nuc_core"], int(r["mcr_start"]), int(r["mcr_end"])))
         labs = by_acc.get(acc, set())
+        if not labs and len(dedup[r["nuc_core"]]) == 1:
+            # No mcr hit at these coordinates (taken from the GenBank record);
+            # a contig with a single record can only hold that record's gene.
+            labs = set(dedup[r["nuc_core"]])
         if not labs:
             unmatched += 1
         lab = next(iter(labs)) if len(labs) == 1 else ("unmatched" if not labs else "ambiguous")
