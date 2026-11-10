@@ -21,8 +21,17 @@ export CONDA_ENV="${CONDA_ENV:-mcrdb_env}"
 export NCBI_API_KEY EDIRECT_EMAIL
 
 # The mcr reference proteins: the query set for the nr search and the target
-# set for the family call.
+# set for the family call. Both files below hold the same 116 sequences. This
+# one carries 232 headers because each reference appears twice, once under its
+# protein accession and once as "accession|nucleotide"; the nr search cites the
+# same proteins under their WP_ accessions. The duplicate targets leave the
+# family call unchanged, so this is the file the searches were run against.
 export MCR_REFERENCE="${MCR_REFERENCE:-$DATA/results/AllVs116/ref116_proteins.fasta}"
+
+# The same 116 proteins, one header each: the set the results count as the 116
+# references and the set the similarity network is built on, where a second
+# header for one reference would be a second node.
+export MCR_REFERENCE_116="${MCR_REFERENCE_116:-$DATA/results/AllVs116/ref116_proteins_real.fasta}"
 
 # --- external reference databases / tool paths (override in .env) ---
 export NR_DB AMRFINDER_DB METGENEDB_DB MOBSUITE_DB EGGNOG_DB GENOMAD_DB METHMM_DB
