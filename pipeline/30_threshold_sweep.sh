@@ -24,7 +24,7 @@ set -euo pipefail
 
 FS="$RESULTS/neighborhoods/flankseq"
 SW="$RESULTS/neighborhoods/sweep"
-export PROTEINS_DB="$RESULTS/extracted_metadata/proteins_v2.sqlite"
+export PROTEINS_DB="$RESULTS/extracted_metadata/proteins_refactored.sqlite"
 require "$FS/flank_proteins.faa" "$FS/clust_cluster.tsv" "$FS/flank_meta.tsv" "$PROTEINS_DB"
 [ "$FS/flank_proteins.faa" -ot "$FS/clust_cluster.tsv" ] || echo "note: flank_proteins.faa is newer than the clustering; make sure stage 27 has finished"
 mkdir -p "$SW"

@@ -15,8 +15,8 @@ conda activate "$CONDA_ENV"
 set -euo pipefail
 EM="$RESULTS/extracted_metadata"
 require "$RESULTS/islands/islands.tsv" "$RESULTS/islands/island_targets.tsv" \
-        "$RESULTS/islands/mcr_in_islands.tsv" "$EM/proteins_v2.sqlite" \
+        "$RESULTS/islands/mcr_in_islands.tsv" "$EM/proteins_refactored.sqlite" \
         "$RESULTS/genomes/genomes_v5.sqlite" "$EM/family_thresholds.json"
 python3 jobs/island_enrichment.py \
-  "$RESULTS/islands" "$EM/proteins_v2.sqlite" "$RESULTS/genomes/genomes_v5.sqlite" \
+  "$RESULTS/islands" "$EM/proteins_refactored.sqlite" "$RESULTS/genomes/genomes_v5.sqlite" \
   "$EM/family_thresholds.json" "$RESULTS/islands/enrichment" --min-length 1000000

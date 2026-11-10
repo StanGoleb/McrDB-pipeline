@@ -15,6 +15,6 @@ conda activate "$CONDA_ENV"
 set -euo pipefail
 
 FS="$RESULTS/neighborhoods/flankseq"
-export PROTEINS_DB="$RESULTS/extracted_metadata/proteins_v2.sqlite"
+export PROTEINS_DB="$RESULTS/extracted_metadata/proteins_refactored.sqlite"
 require "$FS/clust_cluster.tsv" "$FS/flank_meta.tsv" "$PROTEINS_DB"
 python3 jobs/group_neighborhoods.py

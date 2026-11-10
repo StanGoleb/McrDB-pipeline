@@ -17,9 +17,9 @@ source config.sh && source "$CONDA_SH"
 conda activate "$CONDA_ENV"
 set -euo pipefail
 EM="$RESULTS/extracted_metadata"
-require "$EM/proteins_v2.sqlite" "$RESULTS/AllVs116/homologyMatrix.json"
+require "$EM/proteins_refactored.sqlite" "$RESULTS/AllVs116/homologyMatrix.json"
 python3 jobs/family_thresholds.py \
-  "$EM/proteins_v2.sqlite" \
+  "$EM/proteins_refactored.sqlite" \
   "$RESULTS/AllVs116/homologyMatrix.json" \
   "$EM/family_thresholds.json" \
   --statistic min

@@ -14,8 +14,8 @@ source config.sh && source "$CONDA_SH"
 conda activate "$CONDA_ENV"
 set -euo pipefail
 EM="$RESULTS/extracted_metadata"
-require "$EM/proteins_v2.sqlite"
+require "$EM/proteins_refactored.sqlite"
 python3 jobs/ava_unique_proteins.py \
-  "$EM/proteins_v2.sqlite" \
+  "$EM/proteins_refactored.sqlite" \
   "$EM/unique_ava.m8" \
   --tmp "$TMP/ava_unique"

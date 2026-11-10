@@ -88,9 +88,9 @@ says, `mcrdb_` for what this work derives.
 | stage | command | in | out |
 |-------|---------|----|-----|
 | `27_cluster_flank_proteins` | `mmseqs easy-cluster -c 0.8 --cov-mode 0` at identity 0.5, 0.6, 0.7, 0.8 and 0.9 (`jobs/flank_proteins_from_gb.py`) | `ipg/dedup/ipg_dedup.parquet`, `nuccore/gb/` | `results/neighborhoods/flankseq/` |
-| `28_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/`, `proteins_v2.sqlite` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
+| `28_group_neighborhoods` | `jobs/group_neighborhoods.py` | `results/neighborhoods/flankseq/`, `proteins_refactored.sqlite` | `neighborhood_group_map.tsv`, `neighborhood_variant_map.tsv`, `neighborhood_group_reps.tsv` |
 | `29_clinker_groups` | `clinker` (`jobs/make_group_clinker.py`) | `neighborhood_variant_map.tsv`, the CDS table | `results/clinker_groups/` |
-| `30_threshold_sweep` | `mmseqs easy-cluster` at identity 0.3-0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa`, `proteins_v2.sqlite` | `results/neighborhoods/sweep/sweep.tsv` |
+| `30_threshold_sweep` | `mmseqs easy-cluster` at identity 0.3-0.9 × Jaccard 0.3, 0.5, 0.7 | `results/neighborhoods/flankseq/flank_proteins.faa`, `proteins_refactored.sqlite` | `results/neighborhoods/sweep/sweep.tsv` |
 | `31_bigscape` | `bigscape cluster --mix --no-classify` | `results/clinker_groups/` | `results/bigscape/out/` |
 
 `FLANK_BP` in `config.sh` is how far either side of an mcr gene counts as its
@@ -106,15 +106,26 @@ of their content.
 |-------|---------|----|-----|
 | `32_vcontact` | `vcontact2 --rel-mode Diamond --pcs-mode MCL --vcs-mode ClusterONE` (`jobs/vcontact_prep.py --target`) | `results/genomad/`, `ipg/dedup/ipg_dedup.parquet` | `results/vcontact_virus/out/`, `results/vcontact_plasmid/out/` |
 | `33_compress_gb_archive` | `gzip` | `nuccore/` | the same tree compressed |
-| `34_family_thresholds` | `jobs/family_thresholds.py --statistic min` | `extracted_metadata/proteins_v2.sqlite`, the reference homology matrix | `extracted_metadata/family_thresholds.json` |
-| `35_cluster_candidates` | `mmseqs easy-cluster --min-seq-id 0.8 -c 0.8` (`jobs/cluster_candidates.py`) | `extracted_metadata/proteins_v2.sqlite`, `family_thresholds.json` | `results/candidates/candidate_clusters.tsv` |
-| `36_ava_unique_proteins` | `mmseqs easy-search -s 7.5 --min-seq-id 0.2 -c 0.5` (`jobs/ava_unique_proteins.py`) | `extracted_metadata/proteins_v2.sqlite` | `extracted_metadata/unique_ava.m8` |
-| `37_island_enrichment` | `jobs/island_enrichment.py --min-length 1000000` | `results/islands/`, `proteins_v2.sqlite`, `genomes_v5.sqlite`, `family_thresholds.json` | `results/islands/enrichment/island_strata.tsv`, `island_families.tsv` |
+| `34_family_thresholds` | `jobs/family_thresholds.py --statistic min` | `extracted_metadata/proteins_refactored.sqlite`, the reference homology matrix | `extracted_metadata/family_thresholds.json` |
+| `35_cluster_candidates` | `mmseqs easy-cluster --min-seq-id 0.8 -c 0.8`, then `mmseqs easy-search --exhaustive-search 1 -e 1000 --alignment-mode 3` over the references and the cluster representatives (`jobs/cluster_candidates.py`) | `extracted_metadata/proteins_refactored.sqlite`, `family_thresholds.json`, `$MCR_REFERENCE_116` | `results/candidates/candidate_clusters.tsv`, `results/candidates/ssn_nodes.tsv`, `ssn_ava.m8` |
+| `36_ava_unique_proteins` | `mmseqs easy-search -s 7.5 --min-seq-id 0.2 -c 0.5` (`jobs/ava_unique_proteins.py`) | `extracted_metadata/proteins_refactored.sqlite` | `extracted_metadata/unique_ava.m8` |
+| `37_island_enrichment` | `jobs/island_enrichment.py --min-length 1000000` | `results/islands/`, `proteins_refactored.sqlite`, `genomes_v5.sqlite`, `family_thresholds.json` | `results/islands/enrichment/island_strata.tsv`, `island_families.tsv` |
+
+### Repeating stage 35
+
+Set cover is greedy, so the clusters of candidates depend on the order the
+sequences reach it. MMseqs2 shuffles its input database by default and returns
+prefilter results in the order the threads finish, which left the small clusters
+different between two runs on the same data. Stage 35 therefore takes its
+sequences in identifier order, turns the shuffle off, sorts the alignment
+results and sorts the two tables it writes. On this dataset the cluster table,
+the network nodes and the network edges then come out byte for byte the same at
+3, 8, 16 and 48 threads.
 
 ## Deduplication
 
 A duplicate is the same biological observation recorded twice. The same gene in
-a different isolate is a clone and is kept. Stage 04 applies three rules, in
+a different isolate is a clone and is kept. Stage 04 applies four rules, in
 this order, and reports what each removed:
 
 1. **The same locus on the twin records of one sequence.** NCBI issues a genome
@@ -124,11 +135,24 @@ this order, and reports what each removed:
    and the RefSeq row survives. The start is not part of the key because RefSeq
    re-annotation can move it, leaving the two copies of one gene a few codons
    apart at the start and identical at the stop.
-2. **The same locus repeated across the contigs of one assembly.** A locus that
+2. **The same locus on the twin records of one assembly.** The nucleotide core
+   misses the twin wherever RefSeq gave the sequence an accession of its own: a
+   complete replicon renamed (`CP...` to `NC...`), or WGS contigs scaffolded.
+   The assembly core still holds the pair together, so the locus is grouped on
+   it twice - with the strand and the stop end for a renamed replicon, which
+   keeps its coordinates, and with the IPG query accession for a scaffolded
+   contig, which does not. Only an INSDC row folds into a RefSeq row, and only
+   one for one, so an assembly that carries the locus twice keeps both rows.
+3. **The same locus repeated across the contigs of one assembly.** A locus that
    falls on several WGS contigs of one assembly is one observation. Rows are
    grouped on assembly, start, stop and strand.
-3. **RefSeqGene.** An `NG_` record is a curated reference copy of a gene, not an
+4. **RefSeqGene.** An `NG_` record is a curated reference copy of a gene, not an
    isolate, and is dropped when the same protein is also on a genomic record.
+
+What none of them catch is a deposit whose INSDC and RefSeq copies each annotate
+one of two identical copies of the gene, but a different one. Rules 1 and 2 read
+that pair as one locus written twice, because nothing in the records places the
+two at different coordinates.
 
 Every accession folded into a surviving row is kept on it as a cross-reference,
 so nothing is lost, only collapsed.
