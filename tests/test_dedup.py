@@ -15,10 +15,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs"))
 from dedup import dedup, stop_end  # noqa: E402
 
 COLUMNS = ["protein", "nucleotide", "assembly", "start", "stop", "strand"]
+IPG_COLUMNS = COLUMNS + ["query_accession"]
 
 
 def run(rows):
     kept, counts, _, _ = dedup(pd.DataFrame(rows, columns=COLUMNS))
+    return kept, counts
+
+
+def run_ipg(rows):
+    """Rows as the IPG report gives them, the query accession naming the group
+    of identical proteins each row belongs to."""
+    kept, counts, _, _ = dedup(pd.DataFrame(rows, columns=IPG_COLUMNS))
     return kept, counts
 
 
@@ -77,6 +85,50 @@ def test_second_locus_only_on_the_insdc_copy_is_kept():
         ("WP_065804663.1", "NZ_OP242230.1", None, 26930, 28555, "-"),
     ])
     assert proteins(kept) == {"WBW53828.1", "WP_065804663.1"}
+
+
+def test_renamed_replicon_collapses_on_the_assembly():
+    # CP002005 against NC_014147: one replicon under two names. RefSeq moved the
+    # start 138 bp and the stop is shared, and the nucleotide cores differ, so
+    # only the assembly holds the pair together.
+    kept, counts = run([
+        ("ADG61552.1", "CP002005.1", "GCA_000092265.1", 1287592, 1289329, "+"),
+        ("WP_264610417.1", "NC_014147.1", "GCF_000092265.1", 1287730, 1289329, "+"),
+    ])
+    assert proteins(kept) == {"WP_264610417.1"}
+    assert counts["twin records of one assembly"] == 1
+
+
+def test_scaffolded_wgs_contig_collapses_on_the_ipg_group():
+    # AGWR01000014 against NZ_JH815591, the RefSeq scaffold that contains it:
+    # one protein and one assembly, on coordinates with nothing in common.
+    kept, counts = run_ipg([
+        ("EKB28549.1", "AGWR01000014.1", "GCA_000298055.1", 434222, 435847, "-", "WP_005302376.1"),
+        ("WP_005302376.1", "NZ_JH815591.1", "GCF_000298055.1", 2032825, 2034450, "-", "WP_005302376.1"),
+    ])
+    assert proteins(kept) == {"WP_005302376.1"}
+    assert counts["twin records of one assembly"] == 1
+
+
+def test_a_refseq_row_takes_one_twin_and_the_second_locus_stays():
+    # the INSDC copy annotates the gene twice and RefSeq once: the shared locus
+    # collapses, the other keeps its row
+    kept, _ = run_ipg([
+        ("AAA00001.1", "CP000001.1", "GCA_000000001.1", 1000, 2626, "+", "WP_000000001.1"),
+        ("AAA00002.1", "CP000001.1", "GCA_000000001.1", 50000, 51626, "+", "WP_000000001.1"),
+        ("WP_000000001.1", "NC_000001.1", "GCF_000000001.1", 1000, 2626, "+", "WP_000000001.1"),
+    ])
+    assert proteins(kept) == {"AAA00002.1", "WP_000000001.1"}
+
+
+def test_two_copies_of_one_protein_in_a_genbank_assembly_are_kept():
+    # nothing to pair with: an assembly deposited only under GenBank keeps both
+    kept, counts = run_ipg([
+        ("AAA00001.1", "AAAA01000001.1", "GCA_000000001.1", 1000, 2626, "+", "AAA00001.1"),
+        ("AAA00002.1", "AAAA01000002.1", "GCA_000000001.1", 50000, 51626, "+", "AAA00001.1"),
+    ])
+    assert len(kept) == 2
+    assert counts["twin records of one assembly"] == 0
 
 
 def test_same_coordinates_on_the_other_strand_are_different_loci():
