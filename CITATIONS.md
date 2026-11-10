@@ -7,7 +7,9 @@ with, and its primary publication.
 
 **MMseqs2** 17.b804f. Homology search against nr (stage 01), against the mcr
 reference proteins (stage 20) and against MetGeneDB (stage 14); clustering of
-the flanking proteins (stages 27, 31) and of the plasmid proteins (stage 32).
+the candidates and the all-against-all search behind their similarity network
+(stage 35); clustering of the flanking proteins (stages 27, 31) and of the
+plasmid proteins (stage 32).
 Steinegger M, Söding J. MMseqs2 enables sensitive protein sequence searching for
 the analysis of massive data sets. *Nature Biotechnology*, 2017.
 
